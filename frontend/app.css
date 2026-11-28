@@ -1,0 +1,1389 @@
+/* Editorial knowledge-base surface: white reading paper with per-world accent palette. */
+#world-wiki {
+  color-scheme: light;
+  --w-bg: #ffffff;
+  --w-paper: #ffffff;
+  --w-ink: #171d26;
+  --w-muted: #5d6675;
+  --w-sidebar: #f6f8fc;
+  --w-line: #dce4f2;
+  --w-accent: #2563eb;
+  --w-soft: #eaf0fd;
+  --w-button: #2563eb;
+  --w-button-text: #ffffff;
+  --w-tint: #2563eb;
+  --w-danger: #c62828;
+  --w-danger-soft: #fef2f2;
+  --w-shadow: 0 12px 36px rgba(15, 23, 42, 0.08);
+  color: var(--w-ink);
+  font: 14px/1.7 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  background: var(--w-paper);
+  border: 1px solid var(--w-line);
+  border-radius: 14px;
+  box-shadow: var(--w-shadow);
+  position: relative;
+  text-align: left;
+  min-height: calc(100vh - 40px);
+  display: flex;
+  flex-direction: column;
+}
+
+#world-wiki * { box-sizing: border-box; }
+#world-wiki [hidden] { display: none !important; }
+#world-wiki button, #world-wiki input, #world-wiki select, #world-wiki textarea { font: inherit; }
+#world-wiki button, #world-wiki summary, #world-wiki a { cursor: pointer; }
+#world-wiki button { color: inherit; }
+#world-wiki :focus-visible { outline: 2px solid var(--w-accent); outline-offset: 2px; }
+#world-wiki a { color: var(--w-accent); text-decoration: none; }
+#world-wiki a:hover { text-decoration: underline; }
+#world-wiki p, #world-wiki h1, #world-wiki h2, #world-wiki h3 { margin: 0; }
+#world-wiki code {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.9em;
+  background: var(--w-soft);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+/* Header */
+#world-wiki .ww-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px;
+  border-top: 3px solid var(--w-tint);
+  border-bottom: 1px solid var(--w-line);
+  border-radius: 14px 14px 0 0;
+  background: var(--w-paper);
+  gap: 16px;
+}
+#world-wiki .ww-top-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+#world-wiki .ww-menu-toggle { display: none; }
+#world-wiki .ww-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--w-ink);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-decoration: none;
+}
+#world-wiki .ww-brand:hover { text-decoration: none; }
+#world-wiki .ww-brand small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 1.2px;
+  color: var(--w-muted);
+}
+#world-wiki .ww-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid var(--w-accent);
+  border-radius: 10px;
+  color: var(--w-accent);
+  background: var(--w-soft);
+  flex-shrink: 0;
+}
+#world-wiki .ww-mark .ww-icon { width: 19px; height: 19px; }
+#world-wiki .ww-top-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+#world-wiki .ww-quick-search-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--w-line);
+  border-radius: 9px;
+  background: var(--w-sidebar);
+  color: var(--w-muted);
+  padding: 5px 10px 5px 11px;
+  font-size: 12.5px;
+  min-width: 196px;
+  transition: border-color 0.14s, background 0.14s, color 0.14s;
+}
+#world-wiki .ww-quick-search-btn:hover {
+  border-color: var(--w-accent);
+  background: var(--w-paper);
+  color: var(--w-ink);
+}
+#world-wiki .ww-quick-search-btn kbd {
+  margin-left: auto;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--w-line);
+  background: var(--w-paper);
+  color: var(--w-muted);
+}
+#world-wiki .ww-demo {
+  font-size: 11.5px;
+  color: var(--w-muted);
+  background: var(--w-sidebar);
+  border: 1px solid var(--w-line);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+#world-wiki .ww-avatar {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--w-soft);
+  color: var(--w-accent);
+  font-weight: 600;
+  flex-shrink: 0;
+  font-size: 12px;
+}
+
+/* Buttons & Form Controls */
+#world-wiki .ww-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--w-line);
+  border-radius: 8px;
+  background: var(--w-paper);
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 0.14s, border-color 0.14s, filter 0.14s;
+}
+#world-wiki .ww-button:hover { background: var(--w-soft); border-color: var(--w-accent); }
+#world-wiki .ww-button:disabled { opacity: 0.45; cursor: not-allowed; }
+#world-wiki .ww-primary {
+  background: var(--w-button);
+  color: var(--w-button-text);
+  border-color: var(--w-button);
+}
+#world-wiki .ww-primary:hover { filter: brightness(0.93); background: var(--w-button); border-color: var(--w-button); }
+#world-wiki .ww-danger {
+  color: var(--w-danger);
+  border-color: #f3c5c5;
+  background: var(--w-paper);
+}
+#world-wiki .ww-danger:hover { background: var(--w-danger-soft); border-color: var(--w-danger); }
+#world-wiki .ww-link {
+  border: 0;
+  background: transparent;
+  color: var(--w-accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 2px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+#world-wiki .ww-link:hover { text-decoration: underline; }
+#world-wiki .ww-link:disabled { opacity: 0.4; cursor: default; text-decoration: none; }
+#world-wiki .ww-field {
+  display: block;
+  border: 1px solid var(--w-line);
+  border-radius: 8px;
+  background: var(--w-paper);
+  color: var(--w-ink);
+  padding: 8px 10px;
+  width: 100%;
+  min-width: 0;
+  transition: border-color 0.14s, box-shadow 0.14s;
+}
+#world-wiki .ww-field:focus {
+  border-color: var(--w-accent);
+  box-shadow: 0 0 0 3px var(--w-soft);
+  outline: none;
+}
+#world-wiki .ww-tool {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--w-ink);
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+#world-wiki .ww-tool:hover { background: var(--w-soft); color: var(--w-accent); }
+#world-wiki .ww-tool.is-active {
+  background: var(--w-soft);
+  color: var(--w-accent);
+  border-color: var(--w-line);
+}
+#world-wiki .ww-tool:disabled { opacity: 0.35; cursor: default; }
+
+/* Shell & Sidebar */
+#world-wiki .ww-shell {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+#world-wiki .ww-sidebar {
+  padding: 18px 14px 16px;
+  background: var(--w-sidebar);
+  border-right: 1px solid var(--w-line);
+  border-radius: 0 0 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+#world-wiki .ww-sidebar-section { display: grid; gap: 8px; }
+#world-wiki .ww-kicker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  color: var(--w-muted);
+  margin: 0;
+}
+#world-wiki #ww-world {
+  font-weight: 600;
+  color: var(--w-accent);
+  padding: 8px 10px;
+}
+#world-wiki .ww-world-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+#world-wiki .ww-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid var(--w-line);
+  background: var(--w-paper);
+  color: var(--w-ink);
+  border-radius: 7px;
+  padding: 5px 6px;
+  font-size: 11.5px;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+#world-wiki .ww-chip:hover { background: var(--w-soft); border-color: var(--w-accent); color: var(--w-accent); }
+#world-wiki .ww-chip .ww-icon { width: 13px; height: 13px; }
+#world-wiki .ww-theme-dot {
+  display: inline-block;
+  background: var(--w-tint);
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  flex-shrink: 0;
+}
+#world-wiki .ww-divider { height: 1px; background: var(--w-line); margin: 14px 0; }
+
+/* Search */
+#world-wiki .ww-search {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  background: var(--w-paper);
+  border: 1px solid var(--w-line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  color: var(--w-muted);
+  transition: border-color 0.14s, box-shadow 0.14s;
+}
+#world-wiki .ww-search:focus-within {
+  border-color: var(--w-accent);
+  box-shadow: 0 0 0 3px var(--w-soft);
+}
+#world-wiki .ww-search input {
+  min-width: 0;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  color: var(--w-ink);
+  font-size: 12.5px;
+  outline: none;
+}
+#world-wiki .ww-search-clear {
+  border: 0;
+  background: transparent;
+  color: var(--w-muted);
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  padding: 0;
+}
+#world-wiki .ww-search-clear:hover { background: var(--w-soft); color: var(--w-ink); }
+#world-wiki .ww-search-clear .ww-icon { width: 13px; height: 13px; }
+
+/* Sidebar Footer & Backups */
+#world-wiki .ww-sidebar-footer {
+  margin-top: auto;
+  padding-top: 14px;
+  display: grid;
+  gap: 12px;
+}
+#world-wiki .ww-new {
+  width: 100%;
+  color: var(--w-accent);
+  background: var(--w-paper);
+  border-style: dashed;
+  padding: 8px 12px;
+}
+#world-wiki .ww-new:hover { border-style: solid; background: var(--w-soft); }
+#world-wiki .ww-backups {
+  display: grid;
+  gap: 8px;
+  padding: 11px;
+  background: var(--w-paper);
+  border: 1px solid var(--w-line);
+  border-radius: 10px;
+}
+#world-wiki .ww-storage-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--w-muted);
+}
+#world-wiki .ww-storage-status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #16a34a;
+  flex-shrink: 0;
+}
+#world-wiki .ww-storage-status[data-state="saving"]::before { background: #d97706; }
+#world-wiki .ww-storage-status[data-state="error"],
+#world-wiki .ww-storage-status[data-error] { color: var(--w-danger); font-weight: 500; }
+#world-wiki .ww-storage-status[data-state="error"]::before,
+#world-wiki .ww-storage-status[data-error]::before { background: var(--w-danger); }
+#world-wiki .ww-backup-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#world-wiki .ww-backup-buttons .ww-button { padding: 5px 8px; font-size: 11.5px; }
+#world-wiki .ww-backup-buttons .ww-icon { width: 13px; height: 13px; }
+#world-wiki .ww-backup-help { font-size: 11px; line-height: 1.5; color: var(--w-muted); }
+#world-wiki .ww-sidebar-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: var(--w-muted);
+  padding: 2px 4px;
+}
+#world-wiki .ww-sidebar-note .ww-icon { width: 14px; height: 14px; color: var(--w-accent); }
+
+/* Banners */
+#world-wiki .ww-conflict-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 11px 14px;
+  margin-bottom: 16px;
+  background: var(--w-danger-soft);
+  border: 1px solid #f4b7b7;
+  border-radius: 10px;
+  color: #8a1c1c;
+  font-size: 12.5px;
+}
+#world-wiki .ww-conflict-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+#world-wiki .ww-guest-banner {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  background: var(--w-soft);
+  border: 1px solid var(--w-line);
+  border-radius: 10px;
+  font-size: 12.5px;
+  color: var(--w-accent);
+}
+#world-wiki .ww-guest-banner button { margin-left: auto; }
+
+/* Main Reading & Editing Workspace */
+#world-wiki .ww-main {
+  padding: 26px 34px 20px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+#world-wiki .ww-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--w-muted);
+}
+#world-wiki .ww-breadcrumb .ww-crumb-sep { opacity: 0.5; }
+#world-wiki .ww-breadcrumb button {
+  border: 0;
+  background: transparent;
+  padding: 1px 4px;
+  border-radius: 4px;
+  color: var(--w-muted);
+  font-size: 12px;
+}
+#world-wiki .ww-breadcrumb button:hover { background: var(--w-soft); color: var(--w-accent); }
+#world-wiki .ww-breadcrumb .ww-crumb-current { color: var(--w-ink); font-weight: 500; }
+
+#world-wiki .ww-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+  margin-bottom: 18px;
+}
+#world-wiki .ww-title-meta { min-width: 0; }
+#world-wiki .ww-eyebrow {
+  font-size: 10px;
+  color: var(--w-muted);
+  letter-spacing: 1.6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#world-wiki .ww-eyebrow .ww-category {
+  letter-spacing: 0;
+  background: var(--w-soft);
+  color: var(--w-accent);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 500;
+}
+#world-wiki h1.ww-title {
+  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-top: 6px;
+  letter-spacing: 2px;
+  overflow-wrap: anywhere;
+}
+#world-wiki .ww-title-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+#world-wiki .ww-seal {
+  font-family: 'Noto Serif SC', 'Songti SC', serif;
+  color: var(--w-accent);
+  border: 1.5px solid var(--w-line);
+  border-radius: 8px;
+  padding: 2px 10px;
+  font-size: 24px;
+  opacity: 0.65;
+  transform: rotate(5deg);
+  user-select: none;
+}
+
+/* Mode Tabs */
+#world-wiki .ww-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--w-line);
+  gap: 12px;
+  margin-bottom: 22px;
+}
+#world-wiki .ww-local-tabs { display: flex; gap: 20px; }
+#world-wiki .ww-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--w-muted);
+  white-space: nowrap;
+  margin-bottom: -1px;
+}
+#world-wiki .ww-tab:hover { color: var(--w-accent); }
+#world-wiki .ww-tab.is-active { border-bottom-color: var(--w-accent); color: var(--w-accent); }
+#world-wiki .ww-actions { display: flex; align-items: center; gap: 10px; padding-bottom: 7px; }
+#world-wiki .ww-save-status { font-size: 11.5px; color: var(--w-muted); }
+
+/* Sticky Editor Toolbar */
+#world-wiki .ww-editor-tools {
+  position: sticky;
+  top: 8px;
+  z-index: 4;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+  background: var(--w-sidebar);
+  border: 1px solid var(--w-line);
+  border-radius: 10px;
+  padding: 7px 9px;
+  margin-bottom: 20px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+}
+#world-wiki .ww-editor-tools select {
+  width: auto;
+  padding: 4px 8px;
+  font-size: 12px;
+  height: 30px;
+}
+#world-wiki .ww-tool-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--w-line);
+  margin: 0 3px;
+}
+#world-wiki .ww-color-label {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+#world-wiki .ww-color-label input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+#world-wiki .ww-editor-tools .ww-save { margin-left: auto; padding: 5px 13px; }
+
+/* Content Grid */
+#world-wiki .ww-content-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 264px;
+  gap: 32px;
+  align-items: start;
+}
+#world-wiki .ww-article { min-width: 0; }
+#world-wiki .ww-prose {
+  font-size: 15px;
+  line-height: 1.88;
+  color: var(--w-ink);
+  overflow-wrap: anywhere;
+  min-height: 200px;
+}
+#world-wiki .ww-prose[contenteditable="true"] {
+  border: 1.5px solid var(--w-accent);
+  border-radius: 10px;
+  padding: 18px 20px;
+  min-height: 360px;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px var(--w-soft);
+  outline: none;
+}
+#world-wiki .ww-prose p { margin-bottom: 14px; }
+#world-wiki .ww-prose a {
+  text-decoration: underline;
+  text-decoration-color: var(--w-line);
+  text-underline-offset: 3px;
+}
+#world-wiki .ww-prose a:hover { text-decoration-color: var(--w-accent); }
+#world-wiki .ww-prose a.ww-missing-link,
+#world-wiki .ww-info-list a.ww-missing-link {
+  color: #b43c3c;
+  text-decoration: underline dashed #d99b9b;
+  text-underline-offset: 3px;
+}
+#world-wiki .ww-prose blockquote {
+  background: var(--w-sidebar);
+  border-left: 3px solid var(--w-accent);
+  border-radius: 0 8px 8px 0;
+  padding: 13px 18px;
+  margin: 20px 0 24px;
+  font-family: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+  color: var(--w-ink);
+}
+#world-wiki .ww-prose h2 {
+  font-size: 20px;
+  font-weight: 600;
+  font-family: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+  border-bottom: 1px solid var(--w-line);
+  padding-bottom: 7px;
+  margin: 28px 0 13px;
+}
+#world-wiki .ww-prose h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 20px 0 8px;
+}
+#world-wiki .ww-prose ul, #world-wiki .ww-prose ol {
+  padding-left: 22px;
+  margin: 0 0 16px;
+}
+#world-wiki .ww-prose li { margin-bottom: 4px; }
+#world-wiki .ww-prose hr {
+  border: 0;
+  border-top: 1px solid var(--w-line);
+  margin: 24px 0;
+}
+#world-wiki .ww-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  margin: 12px 0;
+  border: 1px solid var(--w-line);
+}
+#world-wiki .ww-prose table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 16px 0;
+  font-size: 13.5px;
+}
+#world-wiki .ww-prose th, #world-wiki .ww-prose td {
+  border: 1px solid var(--w-line);
+  padding: 8px 10px;
+  text-align: left;
+}
+#world-wiki .ww-prose th { background: var(--w-sidebar); font-weight: 600; }
+#world-wiki .ww-prose details,
+#world-wiki .ww-spoiler {
+  background: var(--w-sidebar);
+  border: 1px solid var(--w-line);
+  padding: 11px 14px;
+  margin: 18px 0;
+  font-size: 13.5px;
+  border-radius: 8px;
+}
+#world-wiki .ww-prose details summary {
+  font-weight: 600;
+  color: var(--w-accent);
+  user-select: none;
+}
+#world-wiki .ww-prose details > :not(summary) { margin-top: 10px; }
+
+/* Sub-entries Section */
+#world-wiki .ww-sub-entries {
+  margin-top: 34px;
+  padding-top: 22px;
+  border-top: 1px solid var(--w-line);
+}
+#world-wiki .ww-sub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+#world-wiki .ww-sub-header h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--w-muted);
+}
+#world-wiki .ww-sub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  gap: 10px;
+}
+#world-wiki .ww-sub-card {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid var(--w-line);
+  border-radius: 10px;
+  background: var(--w-sidebar);
+  transition: border-color 0.14s, background 0.14s, transform 0.14s;
+}
+#world-wiki .ww-sub-card:hover {
+  border-color: var(--w-accent);
+  background: var(--w-soft);
+  transform: translateY(-1px);
+}
+#world-wiki .ww-sub-card-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--w-accent);
+  overflow-wrap: anywhere;
+}
+#world-wiki .ww-sub-card-meta {
+  font-size: 11.5px;
+  color: var(--w-muted);
+}
+
+/* Right Column: Infobox & Sticky TOC */
+#world-wiki .ww-right {
+  position: sticky;
+  top: 16px;
+  min-width: 0;
+}
+#world-wiki .ww-profile {
+  border: 1px solid var(--w-line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ffffff;
+}
+#world-wiki .ww-info-title {
+  background: var(--w-tint);
+  color: var(--w-button-text);
+  font-size: 16px;
+  line-height: 1.45;
+  text-align: center;
+  padding: 11px 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#world-wiki .ww-info-picture { margin: 0; background: var(--w-soft); }
+#world-wiki .ww-info-picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 320px;
+  object-fit: contain;
+  background: #ffffff;
+}
+#world-wiki .ww-info-picture figcaption {
+  padding: 6px 10px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--w-line);
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--w-muted);
+  overflow-wrap: anywhere;
+}
+#world-wiki .ww-info-placeholder {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  min-height: 136px;
+  color: var(--w-accent);
+  opacity: 0.72;
+  font-size: 12px;
+}
+#world-wiki .ww-info-placeholder .ww-icon { width: 28px; height: 28px; }
+#world-wiki .ww-portrait {
+  height: 196px;
+  position: relative;
+  background: var(--w-soft);
+  overflow: hidden;
+  color: var(--w-accent);
+}
+#world-wiki .ww-orbit {
+  position: absolute;
+  border: 1px solid var(--w-accent);
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  top: 22px;
+  left: calc(50% - 70px);
+  opacity: 0.55;
+}
+#world-wiki .ww-orbit-two {
+  transform: rotate(-28deg);
+  width: 196px;
+  height: 68px;
+  left: calc(50% - 98px);
+  top: 58px;
+}
+#world-wiki .ww-moon {
+  position: absolute;
+  left: calc(50% - 29px);
+  top: 48px;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: var(--w-tint);
+  box-shadow: inset -16px -8px 0 var(--w-soft);
+}
+#world-wiki .ww-portrait-label {
+  position: absolute;
+  bottom: 16px;
+  width: 100%;
+  text-align: center;
+  font-family: 'Noto Serif SC', Georgia, serif;
+  font-size: 14px;
+  font-weight: 600;
+}
+#world-wiki .ww-portrait-label small {
+  display: block;
+  font: 10.5px/1.6 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  margin-top: 2px;
+  opacity: 0.75;
+}
+
+#world-wiki .ww-info-list { margin: 0; padding: 0; font-size: 12.5px; }
+#world-wiki .ww-info-list > div {
+  display: grid;
+  grid-template-columns: minmax(64px, 34%) minmax(0, 1fr);
+  border-bottom: 1px solid var(--w-line);
+}
+#world-wiki .ww-info-list > div:last-child { border-bottom: 0; }
+#world-wiki .ww-info-list dt {
+  padding: 8px 9px;
+  background: var(--w-sidebar);
+  color: var(--w-ink);
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+#world-wiki .ww-info-list dd {
+  margin: 0;
+  padding: 8px 10px;
+  color: var(--w-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#world-wiki .ww-info-empty { padding: 14px; font-size: 12px; color: var(--w-muted); text-align: center; }
+#world-wiki .ww-edit-info { margin-top: 10px; width: 100%; color: var(--w-accent); }
+
+#world-wiki .ww-toc {
+  margin-top: 20px;
+  padding: 12px 14px;
+  background: var(--w-sidebar);
+  border: 1px solid var(--w-line);
+  border-radius: 10px;
+}
+#world-wiki .ww-toc .ww-kicker { margin-bottom: 9px; }
+#world-wiki .ww-toc-links {
+  display: grid;
+  gap: 6px;
+  border-left: 1.5px solid var(--w-line);
+  padding-left: 11px;
+  font-size: 12px;
+}
+#world-wiki .ww-toc-links a { color: var(--w-muted); overflow-wrap: anywhere; }
+#world-wiki .ww-toc-links a:hover { color: var(--w-accent); }
+
+/* Footer */
+#world-wiki .ww-footer {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--w-line);
+  padding-top: 14px;
+  margin-top: 38px;
+  font-size: 11px;
+  color: var(--w-muted);
+}
+
+/* Uniform Native Dialogs */
+#world-wiki .ww-dialog {
+  width: min(500px, calc(100vw - 24px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  margin: auto;
+  padding: 24px;
+  border: 1px solid var(--w-line);
+  border-radius: 14px;
+  background: #ffffff;
+  color: var(--w-ink);
+  box-shadow: 0 24px 72px rgba(15, 23, 42, 0.22);
+}
+#world-wiki .ww-info-dialog { width: min(680px, calc(100vw - 24px)); }
+#world-wiki .ww-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.44);
+  backdrop-filter: blur(2px);
+}
+#world-wiki .ww-dialog-form { display: grid; gap: 13px; }
+#world-wiki .ww-dialog-form header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 2px;
+}
+#world-wiki .ww-dialog-form h2 {
+  font-family: 'Noto Serif SC', 'Songti SC', serif;
+  font-size: 20px;
+  font-weight: 600;
+}
+#world-wiki .ww-dialog-form h3 { font-size: 14px; font-weight: 600; }
+#world-wiki .ww-field-group { display: grid; gap: 5px; }
+#world-wiki .ww-field-group label { font-size: 12.5px; font-weight: 500; color: var(--w-ink); }
+#world-wiki .ww-field-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#world-wiki .ww-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--w-ink);
+  cursor: pointer;
+}
+#world-wiki .ww-check-row input { width: 15px; height: 15px; accent-color: var(--w-accent); }
+#world-wiki .ww-muted { color: var(--w-muted); font-size: 12px; line-height: 1.55; display: block; }
+#world-wiki .ww-form-error { color: var(--w-danger); font-size: 12px; min-height: 0; }
+#world-wiki .ww-form-error:empty { display: none; }
+#world-wiki .ww-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+#world-wiki .ww-spacer { flex: 1; }
+
+#world-wiki .ww-danger-zone {
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px dashed #f0c0c0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#world-wiki .ww-danger-zone strong { font-size: 13px; color: var(--w-danger); display: block; }
+#world-wiki .ww-danger-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Theme Swatches & Controls */
+#world-wiki .ww-swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+#world-wiki .ww-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+#world-wiki .ww-swatch:hover { transform: scale(1.1); }
+#world-wiki .ww-swatch.is-selected {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--swatch);
+}
+#world-wiki .ww-theme-color-row, #world-wiki .ww-create-theme-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#world-wiki #ww-theme-color, #world-wiki #ww-create-theme-color {
+  width: 48px;
+  height: 38px;
+  padding: 3px;
+  border: 1px solid var(--w-line);
+  border-radius: 8px;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+#world-wiki .ww-theme-sample {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--w-soft);
+  padding: 11px 13px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--w-ink);
+}
+
+/* Infobox Editor Rows */
+#world-wiki .ww-info-fields-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+}
+#world-wiki .ww-info-fields { display: grid; gap: 10px; }
+#world-wiki .ww-info-field-row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: start;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--w-line);
+}
+#world-wiki .ww-info-field-row label { display: grid; gap: 4px; min-width: 0; font-size: 11.5px; color: var(--w-muted); }
+#world-wiki .ww-info-field-row textarea { min-height: 60px; resize: vertical; }
+#world-wiki .ww-field-actions { display: flex; gap: 2px; margin-top: 20px; }
+#world-wiki .ww-info-image-status { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+#world-wiki .ww-info-image-preview { max-height: 140px; max-width: 100%; object-fit: contain; justify-self: center; border-radius: 6px; border: 1px solid var(--w-line); }
+#world-wiki .ww-share-summary {
+  font-size: 13px;
+  padding: 10px 12px;
+  background: var(--w-soft);
+  border-radius: 8px;
+  color: var(--w-accent);
+  font-weight: 500;
+}
+#world-wiki .ww-share-export-status { font-size: 12.5px; color: var(--w-accent); }
+
+/* Link Preview Popover */
+#world-wiki .ww-link-preview {
+  position: fixed;
+  z-index: 30;
+  width: 272px;
+  max-width: calc(100vw - 20px);
+  background: #ffffff;
+  border: 1px solid var(--w-line);
+  border-radius: 10px;
+  box-shadow: 0 14px 40px rgba(15, 23, 42, 0.22);
+  pointer-events: none;
+  overflow: hidden;
+  max-height: calc(100vh - 20px);
+}
+#world-wiki .ww-link-preview .ww-info-title { font-size: 14.5px; padding: 8px 10px; }
+#world-wiki .ww-link-preview .ww-info-picture img { max-height: 125px; }
+#world-wiki .ww-link-preview .ww-info-placeholder { min-height: 85px; }
+#world-wiki .ww-link-preview .ww-portrait { height: 125px; }
+#world-wiki .ww-link-preview .ww-portrait-label { display: none; }
+#world-wiki .ww-link-preview .ww-info-list dt,
+#world-wiki .ww-link-preview .ww-info-list dd { padding: 5px 8px; font-size: 11.5px; }
+#world-wiki .ww-preview-footer {
+  font-size: 11px;
+  color: var(--w-muted);
+  padding: 7px 10px;
+  border-top: 1px solid var(--w-line);
+  background: var(--w-sidebar);
+}
+
+/* Floating Toast Notification */
+#world-wiki .ww-toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 40;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 11px 16px;
+  border-radius: 10px;
+  background: #172033;
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1.5;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.28);
+  pointer-events: none;
+}
+#world-wiki .ww-toast[data-error] {
+  background: #b91c1c;
+}
+
+/* Search Highlights & In-page Jump Pulse */
+#world-wiki mark.ww-hl {
+  background: #fef08a;
+  color: #171d26;
+  padding: 0 2px;
+  border-radius: 3px;
+  font-weight: 600;
+}
+::highlight(ww-search-hit) {
+  background-color: #fde047;
+  color: #111827;
+}
+@keyframes wwHitFlash {
+  0% { background-color: #fef08a; box-shadow: 0 0 0 4px #fef08a; }
+  65% { background-color: #fef9c3; box-shadow: 0 0 0 4px #fef9c3; }
+  100% { background-color: transparent; box-shadow: none; }
+}
+#world-wiki .ww-hit-flash {
+  border-radius: 6px;
+  animation: wwHitFlash 2.2s ease-out;
+}
+
+/* Command Search Palette (Ctrl+K) */
+#world-wiki .ww-search-dialog {
+  width: min(640px, calc(100vw - 24px));
+  padding: 0;
+  margin-top: min(10vh, 72px);
+  overflow: hidden;
+  border-radius: 14px;
+}
+#world-wiki .ww-palette {
+  display: flex;
+  flex-direction: column;
+  max-height: min(76vh, 620px);
+}
+#world-wiki .ww-palette-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px 12px 16px;
+  border-bottom: 1px solid var(--w-line);
+  color: var(--w-muted);
+}
+#world-wiki .ww-palette-input-row > .ww-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--w-accent);
+}
+#world-wiki .ww-palette-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--w-ink);
+  font-size: 15px;
+  outline: none;
+  padding: 4px 0;
+}
+#world-wiki .ww-palette-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  background: var(--w-sidebar);
+  border-bottom: 1px solid var(--w-line);
+  flex-wrap: wrap;
+}
+#world-wiki .ww-scope-pills {
+  display: inline-flex;
+  background: var(--w-paper);
+  border: 1px solid var(--w-line);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+#world-wiki .ww-scope-pill {
+  border: 0;
+  background: transparent;
+  color: var(--w-muted);
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 500;
+}
+#world-wiki .ww-scope-pill.is-active {
+  background: var(--w-button);
+  color: var(--w-button-text);
+}
+#world-wiki .ww-palette-status {
+  font-size: 11.5px;
+  color: var(--w-muted);
+}
+#world-wiki .ww-palette-cats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--w-line);
+  background: #ffffff;
+}
+#world-wiki .ww-cat-chip {
+  border: 1px solid var(--w-line);
+  background: var(--w-sidebar);
+  color: var(--w-muted);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 11.5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+#world-wiki .ww-cat-chip:hover {
+  border-color: var(--w-accent);
+  color: var(--w-accent);
+}
+#world-wiki .ww-cat-chip.is-active {
+  background: var(--w-soft);
+  border-color: var(--w-accent);
+  color: var(--w-accent);
+  font-weight: 600;
+}
+#world-wiki .ww-palette-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+#world-wiki .ww-palette-section-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--w-muted);
+  padding: 4px 10px 2px;
+}
+#world-wiki .ww-palette-item {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 9px;
+  padding: 10px 12px;
+  transition: background 0.1s, border-color 0.1s;
+}
+#world-wiki .ww-palette-item:hover,
+#world-wiki .ww-palette-item.is-selected {
+  background: var(--w-soft);
+  border-color: var(--w-line);
+}
+#world-wiki .ww-palette-item.is-selected {
+  border-color: var(--w-accent);
+}
+#world-wiki .ww-palette-item-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+#world-wiki .ww-palette-item-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--w-ink);
+}
+#world-wiki .ww-palette-item.is-selected .ww-palette-item-title {
+  color: var(--w-accent);
+}
+#world-wiki .ww-search-tag {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--w-paper);
+  border: 1px solid var(--w-line);
+  color: var(--w-muted);
+}
+#world-wiki .ww-search-tag.is-world {
+  color: var(--w-accent);
+  border-color: var(--w-line);
+  background: var(--w-sidebar);
+}
+#world-wiki .ww-search-tag.is-source {
+  margin-left: auto;
+  background: var(--w-sidebar);
+  color: var(--w-accent);
+  font-weight: 500;
+}
+#world-wiki .ww-palette-item-path {
+  font-size: 11.5px;
+  color: var(--w-muted);
+}
+#world-wiki .ww-palette-item-snippet {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--w-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#world-wiki .ww-palette-empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--w-muted);
+  font-size: 13px;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+#world-wiki .ww-palette-create {
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  border: 1px dashed var(--w-accent);
+  background: var(--w-sidebar);
+  color: var(--w-accent);
+  border-radius: 9px;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+#world-wiki .ww-palette-create:hover,
+#world-wiki .ww-palette-create.is-selected {
+  background: var(--w-soft);
+  border-style: solid;
+}
+#world-wiki .ww-palette-footer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  border-top: 1px solid var(--w-line);
+  background: var(--w-sidebar);
+  font-size: 11.5px;
+  color: var(--w-muted);
+}
+#world-wiki .ww-palette-footer kbd {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--w-line);
+  background: var(--w-paper);
+  margin-right: 2px;
+}
+
+/* Mobile Drawer Backdrop */
+#world-wiki .ww-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  background: rgba(15, 23, 42, 0.4);
+  backdrop-filter: blur(2px);
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1080px) {
+  #world-wiki .ww-shell { grid-template-columns: 244px minmax(0, 1fr); }
+  #world-wiki .ww-main { padding: 22px 24px 18px; }
+  #world-wiki .ww-content-grid { grid-template-columns: minmax(0, 1fr) 232px; gap: 22px; }
+}
+
+@media (max-width: 860px) {
+  #world-wiki .ww-top { padding: 12px 16px; border-radius: 0; }
+  #world-wiki .ww-menu-toggle { display: inline-grid; }
+  #world-wiki .ww-demo { display: none; }
+  #world-wiki .ww-quick-search-btn { min-width: 0; padding: 6px 9px; }
+  #world-wiki .ww-quick-search-btn span,
+  #world-wiki .ww-quick-search-btn kbd { display: none; }
+  #world-wiki .ww-shell { display: block; }
+  #world-wiki .ww-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(300px, 84vw);
+    z-index: 20;
+    border-radius: 0;
+    overflow-y: auto;
+    transform: translateX(-104%);
+    transition: transform 0.2s ease;
+    box-shadow: 12px 0 36px rgba(15, 23, 42, 0.18);
+  }
+  #world-wiki.is-drawer-open .ww-sidebar { transform: translateX(0); }
+  #world-wiki .ww-main { padding: 18px 18px 24px; }
+  #world-wiki .ww-content-grid { display: flex; flex-direction: column; gap: 22px; }
+  #world-wiki .ww-right { position: static; width: 100%; display: grid; gap: 10px; order: -1; }
+  #world-wiki .ww-profile { max-width: 380px; width: 100%; margin: 0 auto; }
+  #world-wiki .ww-edit-info { max-width: 380px; margin: 0 auto; }
+  #world-wiki h1.ww-title { font-size: 28px; }
+  #world-wiki .ww-seal { display: none; }
+  #world-wiki .ww-toast { right: 16px; left: 16px; bottom: 16px; max-width: none; }
+}
+
+@media (max-width: 560px) {
+  #world-wiki .ww-brand small { display: none; }
+  #world-wiki .ww-title-row { flex-wrap: wrap; }
+  #world-wiki .ww-tabs { flex-wrap: wrap; }
+  #world-wiki .ww-save-status { display: none; }
+  #world-wiki .ww-field-row-2 { grid-template-columns: 1fr; }
+  #world-wiki .ww-info-field-row { grid-template-columns: 1fr; }
+  #world-wiki .ww-field-actions { margin-top: 0; justify-content: flex-end; }
+  #world-wiki .ww-dialog { padding: 18px; }
+}
+
+@media (pointer: coarse) {
+  #world-wiki button, #world-wiki summary { min-height: 38px; }
+  #world-wiki input, #world-wiki select, #world-wiki textarea { font-size: 16px !important; }
+  #world-wiki .ww-tool { width: 38px; height: 38px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #world-wiki * { transition: none !important; }
+}

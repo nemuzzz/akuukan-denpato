@@ -1,0 +1,33 @@
+html {
+  color-scheme: light;
+  background: #eef2f7;
+}
+body {
+  margin: 0;
+  padding: 20px;
+  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  color: #161c26;
+  -webkit-font-smoothing: antialiased;
+}
+#world-wiki {
+  max-width: 1440px;
+  margin: 0 auto;
+}
+#world-wiki .ww-icon {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+@media (max-width: 860px) {
+  body {
+    padding: 0;
+  }
+  #world-wiki {
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+    min-height: 100vh;
+  }
+}

@@ -1,0 +1,498 @@
+<div id="world-wiki" aria-label="亚空间电波塔编辑器">
+  <header class="ww-top">
+    <div class="ww-top-left">
+      <button class="ww-tool ww-menu-toggle" type="button" aria-label="展开或收起侧边导航" aria-expanded="false"><i data-lucide="menu" aria-hidden="true"></i></button>
+      <a class="ww-brand" href="#" aria-label="亚空间电波塔首页">
+        <span class="ww-mark"><i data-lucide="book-open" aria-hidden="true"></i></span>
+        <span>亚空间电波塔<small>知らない世界を見せてよ</small></span>
+      </a>
+    </div>
+    <div class="ww-top-right">
+      <button class="ww-quick-search-btn" type="button" aria-label="快速搜索 (Ctrl+K)">
+        <i data-lucide="search" aria-hidden="true"></i>
+        <span>搜索词条与正文…</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      <span class="ww-demo">本地百科 · 自动保存</span>
+      <button class="ww-button ww-primary ww-gh-publish" type="button" hidden>保存并发布</button>
+      <a class="ww-button ww-gh-reader-link" href="../" hidden>公开阅读站</a>
+      <button class="ww-button ww-gh-logout" type="button" hidden>退出授权</button>
+      <button class="ww-button ww-view" type="button"><i data-lucide="eye" aria-hidden="true"></i><span>访客预览</span></button>
+      <span class="ww-avatar" aria-label="你的账户">我</span>
+    </div>
+  </header>
+
+  <div class="ww-drawer-backdrop" hidden></div>
+
+  <div class="ww-shell">
+    <aside class="ww-sidebar" aria-label="亚空间与词条导航">
+      <div class="ww-sidebar-section">
+        <label class="ww-kicker" for="ww-world">当前亚空间</label>
+        <select id="ww-world" class="ww-field"></select>
+        <div class="ww-world-actions">
+          <button class="ww-chip ww-add-world" type="button" title="创建新的亚空间"><i data-lucide="plus" aria-hidden="true"></i><span>新建</span></button>
+          <button class="ww-chip ww-theme-settings" type="button" title="设置当前亚空间主题色"><span class="ww-theme-dot" aria-hidden="true"></span><span>主题</span></button>
+          <button class="ww-chip ww-manage-world" type="button" title="重命名或删除当前亚空间"><i data-lucide="settings" aria-hidden="true"></i><span>管理</span></button>
+        </div>
+      </div>
+
+      <div class="ww-divider"></div>
+
+      <div class="ww-search-wrap">
+        <label class="ww-search">
+          <i data-lucide="search" aria-hidden="true"></i>
+          <input class="ww-search-input" type="text" aria-label="筛选词条或正文" placeholder="筛选词条、资讯卡、正文…">
+          <button type="button" class="ww-search-clear" aria-label="清空搜索" hidden><i data-lucide="x" aria-hidden="true"></i></button>
+        </label>
+        <div class="ww-search-meta" hidden>
+          <span class="ww-search-count"></span>
+          <button type="button" class="ww-search-scope-toggle" title="切换搜索范围">仅当前亚空间</button>
+        </div>
+      </div>
+
+      <nav aria-label="词条导航" class="ww-tree">
+        <div class="ww-tree-header">
+          <p class="ww-kicker">亚空间记录 <span class="ww-entry-count"></span></p>
+          <button class="ww-tool ww-new-inline" type="button" title="新建词条" aria-label="新建词条"><i data-lucide="plus" aria-hidden="true"></i></button>
+        </div>
+        <div class="ww-root-drop" tabindex="0">拖到这里移回顶层</div>
+        <ul class="ww-entry-tree"></ul>
+        <div class="ww-search-results" role="listbox" aria-label="搜索结果" hidden></div>
+        <p class="ww-empty" hidden>没有匹配的词条</p>
+      </nav>
+
+      <div class="ww-sidebar-footer">
+        <button class="ww-button ww-new" type="button"><i data-lucide="plus" aria-hidden="true"></i><span>新建词条</span></button>
+        <div class="ww-backups">
+          <div class="ww-storage-row">
+            <span class="ww-storage-status" role="status" data-state="saving">准备读取本地内容</span>
+          </div>
+          <div class="ww-backup-buttons">
+            <button type="button" class="ww-button ww-export"><i data-lucide="download" aria-hidden="true"></i><span>导出备份</span></button>
+            <button type="button" class="ww-button ww-import"><i data-lucide="upload" aria-hidden="true"></i><span>导入备份</span></button>
+          </div>
+          <span class="ww-backup-help">内容保存在本地。换设备前请导出 JSON 备份。</span>
+        </div>
+        <input class="ww-backup-file" type="file" accept=".json,application/json" hidden>
+        <div class="ww-sidebar-note"><i data-lucide="sprout" aria-hidden="true"></i><span>让零散的灵感，生长为完整的世界。</span></div>
+      </div>
+    </aside>
+
+    <main class="ww-main">
+      <div class="ww-conflict-banner" role="alert" hidden>
+        <i data-lucide="alert-triangle" aria-hidden="true"></i>
+        <span class="ww-conflict-text"></span>
+        <div class="ww-conflict-actions">
+          <button type="button" class="ww-button ww-conflict-export">导出当前备份</button>
+          <button type="button" class="ww-button ww-primary ww-conflict-reload"><i data-lucide="refresh-cw" aria-hidden="true"></i><span>重新加载最新</span></button>
+        </div>
+      </div>
+
+      <div class="ww-guest-banner" hidden>
+        <i data-lucide="eye" aria-hidden="true"></i>
+        <span>访客预览模式 · 仅浏览词条内容，已隐藏编辑控件</span>
+        <button type="button" class="ww-button ww-exit-guest">返回编辑空间</button>
+      </div>
+
+      <nav class="ww-breadcrumb" aria-label="词条路径"></nav>
+
+      <div class="ww-title-row">
+        <div class="ww-title-meta">
+          <div class="ww-eyebrow">ENTRY ARCHIVE <span class="ww-category">角色档案</span></div>
+          <h1 class="ww-title">月见</h1>
+        </div>
+        <div class="ww-title-right">
+          <button class="ww-button ww-entry-settings" type="button" title="重命名、改标签、移动或删除词条"><i data-lucide="sliders-horizontal" aria-hidden="true"></i><span>管理词条</span></button>
+          <span class="ww-seal" aria-hidden="true">月</span>
+        </div>
+      </div>
+
+      <div class="ww-tabs">
+        <div class="ww-local-tabs" role="tablist" aria-label="页面模式">
+          <button class="ww-tab is-active ww-read" type="button" role="tab" aria-selected="true">阅读</button>
+          <button class="ww-tab ww-edit" type="button" role="tab" aria-selected="false"><i data-lucide="pencil-line" aria-hidden="true"></i><span>编辑正文</span></button>
+        </div>
+        <div class="ww-actions">
+          <span class="ww-save-status">阅读中</span>
+          <button class="ww-button ww-share" type="button"><i data-lucide="share-2" aria-hidden="true"></i><span>导出分享 HTML</span></button>
+        </div>
+      </div>
+
+      <div class="ww-editor-tools" hidden aria-label="文字编辑工具栏">
+        <select class="ww-format ww-field" aria-label="段落层级" title="段落层级">
+          <option value="p">正文</option>
+          <option value="h2">一级章节</option>
+          <option value="h3">二级章节</option>
+          <option value="blockquote">引用块</option>
+        </select>
+        <select class="ww-font ww-field" aria-label="字号" title="字号">
+          <option value="3">标准字号</option>
+          <option value="2">小号</option>
+          <option value="4">大号</option>
+          <option value="5">特大</option>
+        </select>
+        <span class="ww-tool-sep" aria-hidden="true"></span>
+        <button class="ww-tool" data-command="bold" aria-label="加粗 (Ctrl+B)" title="加粗" type="button"><i data-lucide="bold" aria-hidden="true"></i></button>
+        <button class="ww-tool" data-command="italic" aria-label="斜体 (Ctrl+I)" title="斜体" type="button"><i data-lucide="italic" aria-hidden="true"></i></button>
+        <button class="ww-tool" data-command="strikeThrough" aria-label="删除线" title="删除线" type="button"><i data-lucide="strikethrough" aria-hidden="true"></i></button>
+        <label class="ww-tool ww-color-label" aria-label="文字颜色" title="文字颜色"><i data-lucide="baseline" aria-hidden="true"></i><input class="ww-color" type="color" value="#2563eb" aria-label="文字颜色"></label>
+        <button class="ww-tool" data-command="removeFormat" aria-label="清除格式" title="清除文字格式" type="button"><i data-lucide="remove-formatting" aria-hidden="true"></i></button>
+        <span class="ww-tool-sep" aria-hidden="true"></span>
+        <button class="ww-tool" data-command="insertUnorderedList" aria-label="无序列表" title="无序列表" type="button"><i data-lucide="list" aria-hidden="true"></i></button>
+        <button class="ww-tool" data-command="insertOrderedList" aria-label="有序列表" title="有序列表" type="button"><i data-lucide="list-ordered" aria-hidden="true"></i></button>
+        <button class="ww-tool ww-insert-spoiler" aria-label="插入折叠块" title="插入折叠设定块" type="button"><i data-lucide="chevrons-down-up" aria-hidden="true"></i></button>
+        <button class="ww-tool ww-insert-hr" aria-label="插入分割线" title="插入分割线" type="button"><i data-lucide="minus" aria-hidden="true"></i></button>
+        <span class="ww-tool-sep" aria-hidden="true"></span>
+        <button class="ww-tool ww-insert-link" aria-label="插入链接" title="插入词条链接或网址" type="button"><i data-lucide="link" aria-hidden="true"></i></button>
+        <button class="ww-tool ww-insert-image" aria-label="插入图片" title="插入本地图片（也支持直接粘贴图片）" type="button"><i data-lucide="image-plus" aria-hidden="true"></i></button>
+        <span class="ww-tool-sep" aria-hidden="true"></span>
+        <button class="ww-tool" data-command="undo" aria-label="撤销" title="撤销" type="button"><i data-lucide="undo-2" aria-hidden="true"></i></button>
+        <button class="ww-tool" data-command="redo" aria-label="重做" title="重做" type="button"><i data-lucide="redo-2" aria-hidden="true"></i></button>
+        <button class="ww-button ww-primary ww-save" type="button" title="保存修改并回到阅读模式 (Ctrl+S)">完成编辑</button>
+      </div>
+
+      <div class="ww-content-grid">
+        <article class="ww-article" aria-label="词条正文">
+          <div class="ww-prose" id="ww-prose"></div>
+          <section class="ww-sub-entries" aria-label="下级词条" hidden>
+            <div class="ww-sub-header">
+              <h2><i data-lucide="folder-tree" aria-hidden="true"></i><span>下级词条</span></h2>
+              <button type="button" class="ww-button ww-add-sub-entry"><i data-lucide="plus" aria-hidden="true"></i><span>添加下级词条</span></button>
+            </div>
+            <div class="ww-sub-grid"></div>
+          </section>
+        </article>
+
+        <aside class="ww-right" aria-label="词条资讯卡和章节目录">
+          <section class="ww-profile" aria-label="本页资讯卡"></section>
+          <button class="ww-button ww-edit-info" type="button"><i data-lucide="sliders-horizontal" aria-hidden="true"></i><span>编辑资讯卡</span></button>
+          <nav class="ww-toc" aria-label="本页目录" hidden>
+            <div class="ww-kicker"><i data-lucide="list-tree" aria-hidden="true"></i><span>本页目录</span></div>
+            <div class="ww-toc-links"></div>
+          </nav>
+        </aside>
+      </div>
+
+      <footer class="ww-footer">
+        <span>亚空间电波塔 · 每个世界，都从一个念头开始</span>
+        <span>快捷键：Ctrl+K 搜索 · Ctrl+S 保存</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Create Entry / World Dialog -->
+  <dialog class="ww-dialog ww-create-dialog" aria-labelledby="ww-create-heading">
+    <form class="ww-dialog-form ww-create-form">
+      <header>
+        <h2 id="ww-create-heading" class="ww-create-title">新建词条</h2>
+        <button class="ww-tool ww-close-create" type="button" aria-label="关闭"><i data-lucide="x" aria-hidden="true"></i></button>
+      </header>
+      <div class="ww-field-group">
+        <label for="ww-name">名称</label>
+        <input id="ww-name" class="ww-field" required maxlength="100" placeholder="给新的灵感起个名字">
+      </div>
+      <div class="ww-field-group ww-create-kind-wrap">
+        <label class="ww-create-kind-label" for="ww-kind">词条标签（可自定义）</label>
+        <input id="ww-kind" class="ww-field" list="ww-categories" value="词条" maxlength="100">
+        <datalist id="ww-categories"></datalist>
+      </div>
+      <div class="ww-field-group ww-create-parent">
+        <label for="ww-parent">上级词条</label>
+        <select id="ww-parent" class="ww-field"></select>
+      </div>
+      <div class="ww-field-group ww-create-theme" hidden>
+        <label for="ww-create-theme-preset">亚空间主题色</label>
+        <div class="ww-create-theme-row">
+          <select id="ww-create-theme-preset" class="ww-field" aria-label="新亚空间主题配色">
+            <option value="#2563eb">星海蓝 · 蓝白</option>
+            <option value="#64748b">雾灰 · 灰白</option>
+            <option value="#7c3aed">鸢尾紫 · 紫白</option>
+            <option value="#15803d">森林绿 · 绿白</option>
+            <option value="#be185d">蔷薇红 · 红白</option>
+            <option value="#b45309">琥珀金 · 金白</option>
+            <option value="custom">自定义颜色</option>
+          </select>
+          <input id="ww-create-theme-color" type="color" value="#2563eb" aria-label="新亚空间自定义颜色">
+        </div>
+      </div>
+      <p class="ww-muted ww-create-hint">创建后自动保存，可随时在目录中拖动或调整层级。</p>
+      <p class="ww-form-error ww-create-error" role="alert"></p>
+      <div class="ww-dialog-footer">
+        <button type="button" class="ww-button ww-cancel-create">取消</button>
+        <button class="ww-button ww-primary" type="submit">创建</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Entry Management (Rename / Category / Move / Delete) Dialog -->
+  <dialog class="ww-dialog ww-entry-dialog" aria-labelledby="ww-entry-heading">
+    <form class="ww-dialog-form ww-entry-form">
+      <header>
+        <div>
+          <h2 id="ww-entry-heading" class="ww-entry-dialog-title">管理词条</h2>
+          <p class="ww-muted ww-entry-dialog-sub">修改名称不会破坏词条身份与下级归属。</p>
+        </div>
+        <button type="button" class="ww-tool ww-close-entry" aria-label="关闭"><i data-lucide="x" aria-hidden="true"></i></button>
+      </header>
+      <div class="ww-field-group">
+        <label for="ww-entry-rename">词条名称</label>
+        <input id="ww-entry-rename" class="ww-field" required maxlength="100">
+      </div>
+      <div class="ww-field-group">
+        <label for="ww-entry-category">词条标签</label>
+        <input id="ww-entry-category" class="ww-field" list="ww-categories" maxlength="100">
+      </div>
+      <div class="ww-field-row-2">
+        <div class="ww-field-group">
+          <label for="ww-move-parent">上级词条</label>
+          <select id="ww-move-parent" class="ww-field"></select>
+        </div>
+        <div class="ww-field-group">
+          <label for="ww-move-position">同级顺序</label>
+          <select id="ww-move-position" class="ww-field"></select>
+        </div>
+      </div>
+      <p class="ww-form-error ww-entry-error" role="alert"></p>
+      <div class="ww-dialog-footer">
+        <button type="button" class="ww-button ww-entry-add-child"><i data-lucide="plus" aria-hidden="true"></i><span>新建下级</span></button>
+        <span class="ww-spacer"></span>
+        <button type="button" class="ww-button ww-cancel-entry">取消</button>
+        <button type="submit" class="ww-button ww-primary">保存设置</button>
+      </div>
+      <div class="ww-danger-zone">
+        <div>
+          <strong>删除此词条</strong>
+          <p class="ww-muted ww-delete-entry-hint">删除后无法自动恢复，建议先导出备份。</p>
+        </div>
+        <div class="ww-danger-actions">
+          <button type="button" class="ww-button ww-danger ww-delete-entry" data-strategy="promote"><i data-lucide="trash-2" aria-hidden="true"></i><span>仅删除本词条</span></button>
+          <button type="button" class="ww-button ww-danger ww-delete-entry-cascade" data-strategy="cascade" hidden>连同下级一起删除</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- World Management (Rename / Delete) Dialog -->
+  <dialog class="ww-dialog ww-world-dialog" aria-labelledby="ww-world-heading">
+    <form class="ww-dialog-form ww-world-form">
+      <header>
+        <div>
+          <h2 id="ww-world-heading">管理当前亚空间</h2>
+          <p class="ww-muted ww-world-dialog-sub"></p>
+        </div>
+        <button type="button" class="ww-tool ww-close-world" aria-label="关闭"><i data-lucide="x" aria-hidden="true"></i></button>
+      </header>
+      <div class="ww-field-group">
+        <label for="ww-world-rename">亚空间名称</label>
+        <input id="ww-world-rename" class="ww-field" required maxlength="100">
+      </div>
+      <p class="ww-form-error ww-world-error" role="alert"></p>
+      <div class="ww-dialog-footer">
+        <button type="button" class="ww-button ww-cancel-world">取消</button>
+        <button type="submit" class="ww-button ww-primary">保存名称</button>
+      </div>
+      <div class="ww-danger-zone">
+        <div>
+          <strong>删除此亚空间</strong>
+          <p class="ww-muted ww-delete-world-hint">将同时删除该亚空间下的全部词条与图片。</p>
+        </div>
+        <button type="button" class="ww-button ww-danger ww-delete-world"><i data-lucide="trash-2" aria-hidden="true"></i><span>删除亚空间</span></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Insert Link Dialog -->
+  <dialog class="ww-dialog ww-link-dialog" aria-labelledby="ww-link-heading">
+    <form class="ww-dialog-form ww-link-form">
+      <header>
+        <h2 id="ww-link-heading">插入链接</h2>
+        <button class="ww-tool ww-close-link" type="button" aria-label="关闭"><i data-lucide="x" aria-hidden="true"></i></button>
+      </header>
+      <div class="ww-field-group">
+        <label for="ww-link-target">词条名称或外部网址</label>
+        <input id="ww-link-target" class="ww-field" list="ww-entry-list" required placeholder="输入词条名称（支持自动补全）或 https://…">
+        <datalist id="ww-entry-list"></datalist>
+      </div>
+      <p class="ww-muted">输入当前亚空间已有或待创建的词条名即可建立站内链接；输入 http:// 或 https:// 将打开外部链接。</p>
+      <p class="ww-form-error ww-link-error" role="alert"></p>
+      <div class="ww-dialog-footer">
+        <button type="button" class="ww-button ww-cancel-link">取消</button>
+        <button class="ww-button ww-primary" type="submit">插入链接</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Theme Settings Dialog -->
+  <dialog class="ww-dialog ww-theme-dialog" aria-labelledby="ww-theme-heading">
+    <form class="ww-dialog-form ww-theme-form">
+      <header>
+        <div>
+          <h2 id="ww-theme-heading">亚空间主题色</h2>
+          <p class="ww-muted ww-theme-world">星海纪</p>
+        </div>
+        <button type="button" class="ww-tool ww-close-theme" aria-label="关闭"><i data-lucide="x" aria-hidden="true"></i></button>
+      </header>
+      <p class="ww-muted">保持白底黑字的舒适阅读基底，主题色用于侧边栏、链接、资讯卡和强调按钮。</p>
+      <div class="ww-swatches" role="group" aria-label="快捷主题色">
+        <button type="button" class="ww-swatch" data-color="#2563eb" title="星海蓝" style="--swatch:#2563eb"></button>
+        <button type="button" class="ww-swatch" data-color="#64748b" title="雾灰" style="--swatch:#64748b"></button>
+        <button type="button" class="ww-swatch" data-color="#7c3aed" title="鸢尾紫" style="--swatch:#7c3aed"></button>
+        <button type="button" class="ww-swatch" data-color="#15803d" title="森林绿" style="--swatch:#15803d"></button>
+        <button type="button" class="ww-swatch" data-color="#be185d" title="蔷薇红" style="--swatch:#be185d"></button>
+        <button type="button" class="ww-swatch" data-color="#b45309" title="琥珀金" style="--swatch:#b45309"></button>
+        <button type="button" class="ww-swatch" data-color="#0f766e" title="青碧" style="--swatch:#0f766e"></button>
+        <button type="button" class="ww-swatch" data-color="#334155" title="墨石" style="--swatch:#334155"></button>
+      </div>
+      <div class="ww-field-group">
+        <label for="ww-theme-preset">预设配色</label>
+        <select id="ww-theme-preset" class="ww-field">
+          <option value="#2563eb">星海蓝 · 蓝白</option>
+          <option value="#64748b">雾灰 · 灰白</option>
+          <option value="#7c3aed">鸢尾紫 · 紫白</option>
+          <option value="#15803d">森林绿 · 绿白</option>
+          <option value="#be185d">蔷薇红 · 红白</option>
+          <option value="#b45309">琥珀金 · 金白</option>
+          <option value="#0f766e">青碧 · 青白</option>
+          <option value="#334155">墨石 · 靛白</option>
+          <option value="custom">自定义颜色</option>
+        </select>
+      </div>
+      <div class="ww-field-group">
+        <label for="ww-theme-color">自定义颜色</label>
+        <div class="ww-theme-color-row">
+          <input id="ww-theme-color" type="color" value="#2563eb" aria-label="自定义主题色">
+          <input id="ww-theme-hex" class="ww-field" value="#2563eb" pattern="#[0-9a-fA-F]{6}" required aria-label="主题色十六进制值" maxlength="7">
+        </div>
+      </div>
+      <div class="ww-theme-sample"><span class="ww-theme-dot" aria-hidden="true"></span><span>正文保持清晰黑字，强调元素实时跟随主题。</span></div>
+      <div class="ww-dialog-footer">
+        <button type="button" class="ww-button ww-cancel-theme">取消</button>
+        <button type="submit" class="ww-button ww-primary">保存主题</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Share Export Dialog -->
+  <dialog class="ww-dialog ww-share-dialog" aria-labelledby="ww-share-heading">
+    <div class="ww-dialog-form ww-share-body">
+      <header>
+        <h2 id="ww-share-heading">导出分享 HTML</h2>
+        <button type="button" class="ww-tool ww-close-export" aria-label="关闭"><i data-lucide="x" aria-hidden="true"></i></button>
+      </header>
+      <p>把选中的词条、层级目录、资讯卡和图片打包成一个独立只读网页，发给对方即可离线打开阅读。</p>
+      <div class="ww-field-group">
+        <label for="ww-share-scope">分享范围</label>
+        <select id="ww-share-scope" class="ww-field">
+          <option value="current">仅当前亚空间</option>
+          <option value="all">全部亚空间</option>
+        </select>
+      </div>
+      <p class="ww-share-summary"></p>
+      <p class="ww-muted">所选范围的全部内容（含折叠设定块）都会打包进文件。分享文件是导出时的静态副本，后续修改需重新导出。</p>
+      <p class="ww-share-export-status" role="status"></p>
+      <div class="ww-dialog-footer">
+        <button type="button" class="ww-button ww-close-export-btn">关闭</button>
+        <button class="ww-button ww-primary ww-download-share" type="button"><i data-lucide="download" aria-hidden="true"></i><span>下载只读 HTML</span></button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Infobox Editor Dialog -->
+  <dialog class="ww-dialog ww-info-dialog" aria-labelledby="ww-info-editor-heading">
+    <form class="ww-dialog-form ww-info-form">
+      <header>
+        <div>
+          <h2 id="ww-info-editor-heading">编辑资讯卡</h2>
+          <p class="ww-muted ww-info-context"></p>
+        </div>
+        <button type="button" class="ww-tool ww-close-info" aria-label="关闭"><i data-lucide="x" aria-hidden="true"></i></button>
+      </header>
+      <div class="ww-field-group">
+        <label for="ww-info-title">资讯卡标题</label>
+        <input id="ww-info-title" class="ww-field" maxlength="100" required>
+      </div>
+      <div class="ww-field-group">
+        <label for="ww-info-image">标题下方的图片（PNG / JPEG / WebP / GIF，最大 5MB）</label>
+        <input id="ww-info-image" class="ww-field" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+        <div class="ww-info-image-status">
+          <span class="ww-muted">尚未选择图片</span>
+          <button class="ww-link ww-remove-info-image" type="button">移除图片</button>
+        </div>
+        <img class="ww-info-image-preview" alt="资讯卡图片预览" hidden>
+      </div>
+      <div class="ww-field-group">
+        <label for="ww-info-caption">图片说明（选填）</label>
+        <input id="ww-info-caption" class="ww-field" maxlength="200" placeholder="例如：角色立绘、会场全景">
+      </div>
+      <div class="ww-info-fields-heading">
+        <h3>自定义资料字段</h3>
+        <button class="ww-button ww-add-info-field" type="button"><i data-lucide="plus" aria-hidden="true"></i><span>添加字段</span></button>
+      </div>
+      <p class="ww-muted">字段名称和内容均可自定义；内容中写 <code>[[词条名]]</code> 即可自动生成站内链接与悬停预览。</p>
+      <div class="ww-info-fields"></div>
+      <p class="ww-form-error ww-info-error" role="alert"></p>
+      <div class="ww-dialog-footer">
+        <button type="button" class="ww-button ww-cancel-info">取消</button>
+        <button type="submit" class="ww-button ww-primary ww-save-info">保存资讯卡</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Quick Search Command Palette (Ctrl+K) -->
+  <dialog class="ww-dialog ww-search-dialog" aria-label="快速搜索词条">
+    <div class="ww-palette">
+      <div class="ww-palette-input-row">
+        <i data-lucide="search" aria-hidden="true"></i>
+        <input id="ww-palette-input" class="ww-palette-input" type="text" autocomplete="off" spellcheck="false" aria-label="搜索词条、章节、资讯卡或正文" placeholder="搜索词条、章节、资讯卡或正文（支持多关键词空格分隔）…">
+        <button type="button" class="ww-tool ww-palette-clear" aria-label="清空搜索" hidden><i data-lucide="x" aria-hidden="true"></i></button>
+        <button type="button" class="ww-tool ww-close-palette" aria-label="关闭搜索"><i data-lucide="x" aria-hidden="true"></i></button>
+      </div>
+      <div class="ww-palette-bar">
+        <div class="ww-scope-pills" role="group" aria-label="搜索范围">
+          <button type="button" class="ww-scope-pill is-active" data-scope="current">当前亚空间</button>
+          <button type="button" class="ww-scope-pill" data-scope="all">全部亚空间</button>
+        </div>
+        <span class="ww-palette-status"></span>
+      </div>
+      <div class="ww-palette-cats" role="group" aria-label="按标签筛选" hidden></div>
+      <div class="ww-palette-list" role="listbox" aria-label="搜索结果列表"></div>
+      <div class="ww-palette-footer">
+        <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+        <span><kbd>Enter</kbd> 打开并定位</span>
+        <span><kbd>Tab</kbd> 切换范围</span>
+        <span><kbd>Esc</kbd> 关闭</span>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- GitHub Authorized Editor Login Dialog -->
+  <dialog class="ww-dialog ww-auth-dialog" aria-labelledby="ww-auth-heading">
+    <form class="ww-dialog-form ww-auth-form">
+      <header>
+        <div>
+          <h2 id="ww-auth-heading">授权编辑端登录</h2>
+          <p class="ww-muted ww-auth-repo-hint">仅拥有目标 GitHub 仓库写入权限的协作者可进入编辑。</p>
+        </div>
+      </header>
+      <p class="ww-muted">请使用 GitHub Fine-Grained Token（只需勾选该仓库的 <code>Contents: Read and write</code> 权限）。令牌仅保存在你的浏览器中，直接与 GitHub 官方 API 通信。</p>
+      <div class="ww-field-group">
+        <label for="ww-auth-token">GitHub Personal Access Token</label>
+        <input id="ww-auth-token" class="ww-field" type="password" autocomplete="off" required placeholder="github_pat_… 或 ghp_…">
+      </div>
+      <label class="ww-check-row">
+        <input id="ww-auth-remember" type="checkbox">
+        <span>在此设备记住登录状态（不勾选则关闭标签页自动清除）</span>
+      </label>
+      <p class="ww-muted"><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">前往 GitHub 创建 Fine-Grained Token ↗</a></p>
+      <p class="ww-form-error ww-auth-error" role="alert"></p>
+      <div class="ww-dialog-footer">
+        <a class="ww-button" href="../">返回公开阅读站</a>
+        <button type="submit" class="ww-button ww-primary ww-auth-submit">验证权限并进入</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="ww-link-preview" id="ww-link-preview" role="tooltip" hidden></div>
+  <input type="file" class="ww-image-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+  <div class="ww-toast" role="status" aria-live="polite" hidden><span class="ww-announcement"></span></div>
+</div>
