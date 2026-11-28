@@ -354,12 +354,36 @@
               }
             ]
           }
+        },
+        {
+          "id": "7b478dc2-8297-4030-a329-57968cc63fae",
+          "title": "弥亚",
+          "parentId": null,
+          "position": 1,
+          "html": "<p>写下关于“弥亚”的设定。</p>",
+          "category": "角色",
+          "info": {
+            "title": "弥亚",
+            "image": "",
+            "caption": "",
+            "illustration": false,
+            "fields": [
+              {
+                "label": "名称",
+                "value": "弥亚"
+              },
+              {
+                "label": "类型",
+                "value": "角色"
+              }
+            ]
+          }
         }
       ]
     }
   ],
   "active": {
     "worldId": "895a5957-9094-48c2-80af-d05e593979d3",
-    "entryId": "5894b396-d43a-4239-a593-427ec374099e"
+    "entryId": "7b478dc2-8297-4030-a329-57968cc63fae"
   }
 }
