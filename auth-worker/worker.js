@@ -52,7 +52,9 @@ export default {
       return jsonResponse(403, { error: 'Origin not allowed.' }, origin, allowedOrigin);
     }
 
-    if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) {
+    const clientId = (env.GITHUB_CLIENT_ID || '').trim();
+    const clientSecret = (env.GITHUB_CLIENT_SECRET || '').trim();
+    if (!clientId || !clientSecret) {
       return jsonResponse(500, { error: 'OAuth service is not configured.' }, origin, allowedOrigin);
     }
 
@@ -80,8 +82,8 @@ export default {
         'User-Agent': 'akuukan-denpato-oauth-proxy',
       },
       body: JSON.stringify({
-        client_id: env.GITHUB_CLIENT_ID,
-        client_secret: env.GITHUB_CLIENT_SECRET,
+        client_id: clientId,
+        client_secret: clientSecret,
         code,
         ...(redirectUri ? { redirect_uri: redirectUri } : {}),
       }),
@@ -89,9 +91,10 @@ export default {
 
     const tokenData = await tokenRes.json().catch(() => null);
     if (!tokenRes.ok || !tokenData?.access_token) {
+      const detail = tokenData?.error_description || tokenData?.error || '';
       return jsonResponse(
         401,
-        { error: tokenData?.error_description || 'GitHub 授权码无效或已过期，请重新登录。' },
+        { error: detail ? `GitHub 授权失败：${detail}` : 'GitHub 授权码无效或已过期，请重新登录。' },
         origin,
         allowedOrigin
       );
