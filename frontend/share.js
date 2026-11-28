@@ -10,11 +10,14 @@ function buildShareHTML(data, options = {}) {
   const safeTags = new Set([
     'P', 'DIV', 'SPAN', 'BR', 'H2', 'H3', 'H4', 'STRONG', 'B', 'EM', 'I', 'S', 'STRIKE', 'U',
     'UL', 'OL', 'LI', 'BLOCKQUOTE', 'A', 'IMG', 'DETAILS', 'SUMMARY', 'FONT',
-    'TABLE', 'THEAD', 'TBODY', 'TR', 'TD', 'TH', 'HR', 'SUP', 'SUB',
+    'TABLE', 'THEAD', 'TBODY', 'TR', 'TD', 'TH', 'HR', 'SUP', 'SUB', 'PRE', 'CODE',
   ]);
   const safeStyle = new Set([
     'color', 'background-color', 'font-size', 'font-weight', 'font-style', 'text-decoration', 'text-align',
   ]);
+  const widthStyleTags = new Set(['IMG', 'TABLE', 'TD', 'TH']);
+  const safeWidthRe = /^\d{1,4}(?:\.\d+)?(?:px|%)$/;
+  const safeLangRe = /^[A-Za-z0-9_+#.-]{1,24}$/;
   const safeImgRe = /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=\s]+$/i;
 
   function sanitizeFragment(html) {
@@ -30,7 +33,9 @@ function buildShareHTML(data, options = {}) {
         const value = attr.value;
         if (name === 'style') {
           for (const prop of [...el.style]) {
-            if (!safeStyle.has(prop) || /url\(|expression\(|@import/i.test(el.style.getPropertyValue(prop))) {
+            const propVal = el.style.getPropertyValue(prop).trim();
+            const allowWidth = prop === 'width' && widthStyleTags.has(el.tagName) && safeWidthRe.test(propVal);
+            if ((!safeStyle.has(prop) && !allowWidth) || /url\(|expression\(|@import/i.test(propVal)) {
               el.style.removeProperty(prop);
             }
           }
@@ -41,6 +46,8 @@ function buildShareHTML(data, options = {}) {
           el.setAttribute('src', value.trim());
         } else if ((name === 'data-entry' || name === 'data-entry-id') && el.tagName === 'A') {
           // Keep entry reference for resolution below.
+        } else if (name === 'data-lang' && el.tagName === 'PRE' && safeLangRe.test(value.trim())) {
+          el.setAttribute('data-lang', value.trim());
         } else if (
           ['alt', 'title'].includes(name) ||
           (el.tagName === 'FONT' && ['color', 'size', 'face'].includes(name)) ||
@@ -58,7 +65,7 @@ function buildShareHTML(data, options = {}) {
     return holder;
   }
 
-  function orderedWorldEntries(worldPages) {
+  function orderedWorldEntries(worldPages, includeDrafts = false) {
     const raw = Object.entries(worldPages || {}).map(([name, record], index) => ({
       name,
       record,
@@ -67,9 +74,29 @@ function buildShareHTML(data, options = {}) {
       parentId: record?.parentId ?? null,
       position: Number.isSafeInteger(record?.position) ? record.position : index,
     }));
-    const byEntryId = new Map(raw.filter(item => item.entryId).map(item => [item.entryId, item]));
+    const rawById = new Map(raw.filter(item => item.entryId).map(item => [item.entryId, item]));
+    const hidden = new Set();
+    if (!includeDrafts) {
+      const byParentRaw = new Map();
+      for (const item of raw) {
+        const pid = item.parentId && rawById.has(item.parentId) ? item.parentId : null;
+        if (!byParentRaw.has(pid)) byParentRaw.set(pid, []);
+        byParentRaw.get(pid).push(item);
+      }
+      const todo = raw.filter(item => item.record?.visibility === 'draft');
+      while (todo.length) {
+        const cur = todo.pop();
+        if (hidden.has(cur.name)) continue;
+        hidden.add(cur.name);
+        if (cur.entryId && byParentRaw.has(cur.entryId)) {
+          todo.push(...byParentRaw.get(cur.entryId));
+        }
+      }
+    }
+    const visibleRaw = includeDrafts ? raw : raw.filter(item => !hidden.has(item.name));
+    const byEntryId = new Map(visibleRaw.filter(item => item.entryId).map(item => [item.entryId, item]));
     const childrenOf = parentId =>
-      raw
+      visibleRaw
         .filter(item => {
           const effectiveParent = item.parentId && byEntryId.has(item.parentId) ? item.parentId : null;
           return effectiveParent === parentId;
@@ -87,7 +114,7 @@ function buildShareHTML(data, options = {}) {
       }
     }
     walk(null, 0, []);
-    for (const item of raw) {
+    for (const item of visibleRaw) {
       if (!seen.has(item.name)) {
         ordered.push({ ...item, depth: 0, ancestors: [] });
       }
@@ -101,7 +128,7 @@ function buildShareHTML(data, options = {}) {
   const names = options.all ? Object.keys(data.pages) : [data.world];
 
   names.forEach((worldName, wi) => {
-    const ordered = orderedWorldEntries(data.pages[worldName]);
+    const ordered = orderedWorldEntries(data.pages[worldName], !!options.includeDrafts);
     ordered.forEach((entryItem, pi) => {
       const item = {
         world: worldName,
@@ -119,7 +146,7 @@ function buildShareHTML(data, options = {}) {
     });
   });
 
-  if (!records.length) throw new Error('没有可导出的词条。');
+  if (!records.length) throw new Error('所选范围内没有可导出的公开词条（可勾选“包含草稿词条”导出）。');
 
   const lookupEntry = (worldName, name, entryId = null) =>
     (entryId ? lookupById.get(worldName + '\u0000' + entryId) : null) ||
@@ -281,13 +308,14 @@ function buildShareHTML(data, options = {}) {
   const title = options.all ? '亚空间电波塔 · 亚空间合集' : data.world + ' · 亚空间电波塔';
   const start = lookupEntry(data.world, data.page)?.id || records[0].id;
   const navigation = names
-    .map(
-      name =>
+    .map(name => {
+      const worldRecords = records.filter(item => item.world === name);
+      if (!worldRecords.length) return '';
+      return (
         '<section class="group"><h2>' +
         esc(name) +
         '</h2>' +
-        records
-          .filter(item => item.world === name)
+        worldRecords
           .map(
             item =>
               '<a class="entry-link" style="--depth:' +
@@ -300,7 +328,8 @@ function buildShareHTML(data, options = {}) {
           )
           .join('') +
         '</section>'
-    )
+      );
+    })
     .join('');
 
   return (

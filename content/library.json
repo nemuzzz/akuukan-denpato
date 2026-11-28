@@ -44,7 +44,8 @@
                 "value": "旅途中"
               }
             ]
-          }
+          },
+          "visibility": "public"
         },
         {
           "id": "fc27a3b5-8762-42e8-9018-08f1da97aff1",
@@ -76,7 +77,8 @@
                 "value": "修复星图与古老仪器"
               }
             ]
-          }
+          },
+          "visibility": "public"
         },
         {
           "id": "a19a2526-54e6-419b-bfa3-978a45e27c46",
@@ -112,7 +114,8 @@
                 "value": "[[月见]]"
               }
             ]
-          }
+          },
+          "visibility": "public"
         },
         {
           "id": "fd21a4c7-c1e5-461d-a987-d18298de0884",
@@ -136,7 +139,8 @@
                 "value": "词条"
               }
             ]
-          }
+          },
+          "visibility": "public"
         },
         {
           "id": "a0b530b6-9439-42af-8ab7-c713d8d5b2eb",
@@ -160,7 +164,8 @@
                 "value": "词条"
               }
             ]
-          }
+          },
+          "visibility": "public"
         },
         {
           "id": "24b91bed-369d-4f47-86ea-1adbd6152578",
@@ -184,7 +189,8 @@
                 "value": "词条"
               }
             ]
-          }
+          },
+          "visibility": "public"
         },
         {
           "id": "c494e97b-b0c8-4445-93d3-2b9871e719d2",
@@ -208,7 +214,8 @@
                 "value": "词条"
               }
             ]
-          }
+          },
+          "visibility": "public"
         },
         {
           "id": "2845527c-08f7-4b7c-96ee-690ad006f3be",
@@ -232,7 +239,8 @@
                 "value": "词条"
               }
             ]
-          }
+          },
+          "visibility": "public"
         },
         {
           "id": "50fa1f94-ffa4-4ea6-8de0-26c794fc0237",
@@ -256,7 +264,8 @@
                 "value": "词条"
               }
             ]
-          }
+          },
+          "visibility": "public"
         },
         {
           "id": "758eb679-370d-4953-b044-b321201fa6fa",
@@ -280,7 +289,8 @@
                 "value": "词条"
               }
             ]
-          }
+          },
+          "visibility": "public"
         }
       ]
     },
@@ -311,7 +321,8 @@
                 "value": "世界概览"
               }
             ]
-          }
+          },
+          "visibility": "public"
         }
       ]
     }

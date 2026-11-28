@@ -9,8 +9,9 @@
 - **GitHub 仓库**：`https://github.com/nemuzzz/akuukan-denpato`（分支：`main`，公开仓库）
 - **在线公开阅读站（GitHub Pages）**：`https://nemuzzz.github.io/akuukan-denpato/`（HTTP 200 已验证，纯静态只读）
 - **在线授权编辑端（GitHub Pages）**：`https://nemuzzz.github.io/akuukan-denpato/editor/`（HTTP 200 已验证，需仓库 Write/Push 权限账号授权）
+- **OAuth 无状态代理（Cloudflare Worker）**：`https://akuukan-denpato-oauth.nemuzzz.workers.dev`（已部署并绑定仓库 Variables `OAUTH_CLIENT_ID` 与 `OAUTH_EXCHANGE_URL`，`/editor/` 已启用原生一键 GitHub 登录）
 - **本机 `gh` 当前登录账号**：`nemuzzz`（已包含 `repo` + `workflow` 作用域，已配置 `gh auth setup-git`）
-- **最新自动化构建**：GitHub Actions `Deploy Subspace Wiki to GitHub Pages`（`.github/workflows/deploy-pages.yml`）已全绿通过（`build` 9s + `deploy` 9s）
+- **最新自动化构建**：GitHub Actions `Deploy Subspace Wiki to GitHub Pages`（`.github/workflows/deploy-pages.yml`）已全绿通过
 
 ---
 
@@ -22,16 +23,16 @@
 | --- | --- |
 | `domain/library.js` | 纯领域逻辑：UUIDv4 生成（含非安全上下文降级）、`assertTree`/`move`/`renameEntry`/`deleteEntry`/`ancestors`/`flattenTree`、v1→v2 迁移与视图投影 `toView`/`fromView` |
 | `domain/search.js` | 纯检索引擎 `WikiSearch`：NFKC 规范化、多关键词 AND、相关性排序（标题/章节/标签/资讯卡/正文）、标题子序列模糊兜底、非标题词聚焦摘要、XSS 安全高亮分段 |
-| `backend/schema.sql` / `database.py` / `service.py` | 本地正式 SQLite 仓储：分表存储 `worlds`/`entries`/`info_fields` + 外键 + `revision` 乐观锁；已修复连接泄漏，使用显式 `_transaction()` + `finally: con.close()` |
-| `server.py` | 本机回环 HTTP 服务（`127.0.0.1:8768`），同源 Host/Origin 校验、安全响应头、静态资源与 `/api/library` 分离 |
-| `frontend/template.html` / `base.css` / `app.css` / `tree.css` | 编辑器 UI：内联 SVG 图标、全原生 `<dialog>` 弹窗（新建/词条管理/亚空间管理/主题/分享/资讯卡/Ctrl+K 搜索/GitHub 授权）、粘性工具栏、下级词条卡片、移动端抽屉 |
-| `frontend/app.js` / `navigation.js` / `storage.js` | 编辑交互、树导航与拖拽、`Ctrl+K` 搜索浮窗、零 DOM 污染页内定位高亮（CSS Custom Highlight API + `.ww-hit-flash`）、HTML 白名单清洗 `cleanHTML`、粘贴清洗与剪贴板直接贴图、版本冲突恢复横幅 |
-| `frontend/repositories.js` | 三种可替换仓储适配器，共享 `load()` / `save()` 契约：`HttpRepository`（本地 SQLite）、`LocalRepository`（离线 IndexedDB）、`GitHubRepository`（GitHub Contents/Blobs API + `permissions.push` 强校验 + `sha` 409 冲突检测） |
-| `frontend/share.js` / `reader.css` / `reader-runtime.js` | 单文件只读分享 HTML 生成器与离线阅读运行时（含层级目录、多词搜索高亮摘要、资讯卡悬停预览） |
+| `backend/schema.sql` / `database.py` / `service.py` | 本地正式 SQLite 仓储：分表存储 `worlds`/`entries`/`info_fields` + 外键 + `visibility` 可见性列（含旧库自动迁移）+ `revision` 乐观锁；已修复连接泄漏，使用显式 `_transaction()` + `finally: con.close()` |
+| `server.py` | 本机回环 HTTP 服务（`127.0.0.1:8768`），同源 Host/Origin 校验、安全响应头、静态资源、`/api/library` 与图片资产读写（`POST /api/assets`、`GET /assets/<sha256>.<ext>`） |
+| `frontend/template.html` / `base.css` / `app.css` / `tree.css` | 编辑器 UI：内联 SVG 图标、全原生 `<dialog>` 弹窗（新建/词条管理/亚空间管理/主题/分享/资讯卡/表格插入/Ctrl+K 搜索/GitHub 授权）、粘性工具栏、草稿徽标与快捷切换、发布上线状态指示器、`[[` 联想/表格操作/图片缩放悬浮控件、移动端抽屉 |
+| `frontend/app.js` / `navigation.js` / `storage.js` | 编辑交互、树导航与拖拽、`Ctrl+K` 搜索浮窗、`[[` 双链实时联想与 `]]` 自动转链、代码块/行内代码、表格插入与行列悬浮条、图片拖拽缩放、零 DOM 污染页内定位高亮、HTML 白名单清洗 `cleanHTML`、图片资产透明水合与离线导出内联、版本冲突恢复与 Actions 上线轮询 |
+| `frontend/repositories.js` | 三种可替换仓储适配器，共享 `load()` / `save()` 与资产接口：`HttpRepository`（本地 SQLite + `/api/assets`）、`LocalRepository`（离线 IndexedDB）、`GitHubRepository`（GitHub Contents/Git Data Trees 原子多文件提交 + 图片拆分 `content/assets/` + `permissions.push` 强校验 + OAuth + Actions 运行状态查询） |
+| `frontend/share.js` / `reader.css` / `reader-runtime.js` | 单文件只读分享 HTML 生成器与离线阅读运行时（默认过滤草稿词条与下级、导出自动内联图片、层级目录、多词搜索高亮摘要、资讯卡悬停预览） |
 | `build.py` | 编译 `dist/`（SQLite HTTP 前端）、`拾光百科.html`（离线编辑版）和 `world-wiki.html` |
-| `scripts/build_pages.py` | 从 `content/library.json` 构建 `site/`（`site/index.html` 只读站 + `site/editor/` GitHub 授权编辑端），支持 `--from-db data/wiki.sqlite3` 从本地库同步导出 |
-| `content/library.json` | GitHub Pages 发布的数据源（v2 JSON）；GitHub 编辑端保存即 commit 此文件并触发 Actions 自动发布 |
-| `.github/workflows/deploy-pages.yml` | 监听 `main` 分支推送，自动运行 `scripts/build_pages.py` 并部署到 GitHub Pages |
+| `scripts/build_pages.py` | 从 `content/library.json` 构建 `site/`（`site/index.html` 公开只读站，自动过滤草稿词条并仅复制公开引用的 `content/assets/` 图片 + `site/editor/` GitHub 授权编辑端），支持 `--from-db data/wiki.sqlite3` 导出并自动拆分图片资产 |
+| `content/library.json` / `content/assets/` | GitHub Pages 发布的数据源（v2 JSON + 内容寻址图片资产）；GitHub 编辑端保存即原子 commit 到仓库并触发 Actions 自动发布 |
+| `.github/workflows/deploy-pages.yml` | 监听 `main` 分支推送，自动运行 `scripts/build_pages.py`（v7/v5 Actions）并部署到 GitHub Pages |
 
 ---
 
@@ -52,6 +53,13 @@
 4. **GitHub Pages 双端部署**
    - 已部署公开只读站 `/` 与 GitHub 协作者权限校验编辑端 `/editor/`。
 
+5. **阶段 B 闭环与编辑器内核增强**
+   - **原生 GitHub OAuth 登录上线**：已部署无状态代理 `auth-worker/` 至 Cloudflare Workers（`https://akuukan-denpato-oauth.nemuzzz.workers.dev`），并配置仓库 Variables `OAUTH_CLIENT_ID` 与 `OAUTH_EXCHANGE_URL`；`/editor/` 支持一键跳转 GitHub 授权、自动防 CSRF 校验、回调地址清洗与协作者写入权限校验。
+   - **公开/草稿隔离（轻方案）**：词条新增 `visibility: 'public' | 'draft'` 字段（含旧 SQLite 库自动 `ALTER TABLE` 迁移）；编辑端提供「草稿/公开」快捷按钮与目录徽标；构建 GitHub Pages 公开站和默认只读分享 HTML 时自动过滤草稿词条及其全部下级。
+   - **图片独立资产存储**：新增 `content/assets/<sha256>.<ext>` 内容寻址存储。本地版通过 `POST /api/assets` 与 `GET /assets/...` 读写；GitHub 编辑端在发布时通过 Git Data Trees API 原子多文件提交新图片与 `library.json`；`scripts/build_pages.py` 仅复制公开词条引用的图片到 `site/assets/`；导出 JSON 备份与只读分享 HTML 时自动将外链资产重新内联为 Base64。
+   - **编辑器零依赖体验增强**：新增 `[[` 双链实时联想弹窗与 `]]` 自动转链、行内代码与代码块（支持 `Tab` 缩进与 `Ctrl/Shift+Enter` 跳出）、表格插入弹窗与上下文行列增删悬浮条、图片点击选中预设宽度/拖拽边角缩放。
+   - **Actions 维护与发布闭环**：升级 `.github/workflows/deploy-pages.yml` 至 `checkout@v7`、`setup-python@v7`、`upload-pages-artifact@v5`、`deploy-pages@v5`；GitHub 编辑端发布后自动轮询 latest workflow run，顶部实时提示「正在构建公开站… → 公开站已上线」。
+
 ---
 
 ## 4. 常用构建与验证命令（Windows PowerShell）
@@ -63,10 +71,10 @@ python build.py
 # 2. 构建 GitHub Pages 站点（输出到 site/，已加入 .gitignore）
 python scripts/build_pages.py --repo nemuzzz/akuukan-denpato
 
-# 3. 从本地 SQLite 同步导出到 content/library.json 并构建 Pages
+# 3. 从本地 SQLite 同步导出到 content/library.json（自动拆分图片至 content/assets/）并构建 Pages
 python scripts/build_pages.py --from-db data/wiki.sqlite3 --repo nemuzzz/akuukan-denpato
 
-# 4. 语法检查 + 全部单测（当前基线：Node 14/14 PASS，Python 9/9 OK）
+# 4. 语法检查 + 全部单测（当前基线：Node 16/16 PASS，Python 13/13 OK）
 node --check dist/domain.js; node --check dist/search.js; node --check dist/repositories.js; node --check dist/app.js
 node --test tests/domain.test.cjs tests/search.test.cjs
 python -W default -m unittest discover -s tests -v
@@ -77,28 +85,14 @@ python tests/build_share_tests.py
 
 ---
 
-## 5. 当前已知限制与「方案 1 → 最终阶段 B」推进建议
+## 5. 当前已知限制与后续可选演进
 
-当前已完成的是 **阶段 A（GitHub Pages 纯静态只读站 + Fine-Grained PAT 直连 GitHub API 授权编辑端）**。下一对话如要推进到 **最终阶段 B**，建议按优先级逐项攻克以下四块：
+当前已完成 **阶段 A + 阶段 B 全部核心闭环**（Cloudflare OAuth 一键登录已上线、图片资产拆分存储、公开/草稿隔离、编辑器增强、Actions 升级与上线状态轮询）。后续按需可继续演进：
 
-### 5.1 授权登录体验升级（一键 OAuth 替代手动粘贴 PAT — 代码已就绪，待绑定凭证）
-- **现状**：前端一键原生 GitHub OAuth 登录（`state` 防 CSRF、回调自动清洗 URL、服务端与客户端双重校验 `repo.permissions.push === true`）及无状态代理（`auth-worker/worker.js` Cloudflare Worker 与 `auth-worker/api/oauth.js` Vercel Function）均已实现并合入仓库。
-- **收尾步骤**（详见 `auth-worker/README.md`）：只需创建一个 GitHub OAuth App、部署 `auth-worker/` 并将 `OAUTH_CLIENT_ID` / `OAUTH_EXCHANGE_URL` 写入仓库 Variables，`/editor/` 就会自动隐藏手动 Token 入口，切换为纯点击按钮原生 GitHub 登录。
+### 5.1 按词条目录全拆分（可选进阶）
+- **现状**：图片已独立存储为 `content/assets/<sha256>.<ext>`，词条结构与正文仍保留在单个 `content/library.json` 中（支持最大数万字及数千词条流畅提交）。
+- **进阶目标**：若未来词条正文极多且需要按单条词条看 Git Diff，可进一步按 `content/worlds/<worldId>/<entryId>.json` 拆分词条文件。
 
-### 5.2 图片与内容拆分存储（解决单 JSON 体积膨胀）
-- **现状**：所有词条正文与 Base64 图片目前全部内联在单个 `content/library.json` 中；图片增多后，单文件会迅速超过数 MB，影响 Git 历史体积、编辑端加载速度与 `PUT` 提交耗时。
-- **阶段 B 目标**：
-  - 将上传图片独立保存为二进制资产文件（例如 `content/assets/<sha256>.<ext>`），在 `library.json` 与 HTML 中引用相对路径或内容寻址 ID；
-  - `scripts/build_pages.py` 复制 `content/assets/` 到 `site/assets/`，分享 HTML 导出时再按需内联为 Base64 保持单文件离线可读；
-  - 进阶可按亚空间/词条拆分为目录结构（`content/worlds/<worldId>/<entryId>.json`），使 Git Diff 可读、支持细粒度版本历史与回滚。
-
-### 5.3 公开站与私密草稿隔离（发布审核流）
-- **现状**：公开仓库模式下，`content/library.json` 本身对外可见；尚未区分「仅编辑者可见的草稿/未公开设定」与「公开已发布词条」。
-- **阶段 B 目标**（二选一）：
-  - **轻方案**：给词条增加 `visibility: 'public' | 'draft'` 字段，`scripts/build_pages.py` 构建公开站时默认过滤 `draft`（注意：若源仓库为公开库，JSON 仍可被懂 Git 的人看到）。
-  - **彻底隔离方案**：将源码与草稿放在**私有仓库**，由私有仓库的 GitHub Actions 过滤掉草稿后，仅把编译好的纯静态 `site/index.html` + 公开图片推送到公开的 `nemuzzz.github.io` 仓库（真物理隔离）。
-
-### 5.4 编辑器内核与工程细节收尾
-- **替换 `contenteditable / execCommand`**：按 ADR 0001 规划，逐步升级为结构化富文本或 Markdown/所见即所得混合内核（支持拖拽图片缩放、表格编辑、代码块、双链 `[[` 输入实时联想弹窗）。
-- **Actions 维护**：`.github/workflows/deploy-pages.yml` 目前在 GitHub Runner 上提示 Node 20 deprecation 警告（`checkout@v4`、`setup-python@v5`），下一阶段可升级到新版 Action 以保持无告警。
-- **在线端发布反馈**：`/editor/` 提交保存后，可轮询 GitHub Actions latest run 状态并在顶部显示「正在构建公开站… → 已上线（点击查看）」的闭环提示。
+### 5.2 彻底物理隔离的私密草稿（可选进阶）
+- **现状**：当前采用轻方案 `visibility: 'public' | 'draft'`，构建公开阅读站时已过滤草稿及草稿专属图片，但若源仓库为公开库，有 Git 经验的访问者仍可在仓库历史/JSON 中查看草稿内容。
+- **彻底隔离方案**：将源码与草稿放在**私有仓库**，由私有仓库的 GitHub Actions 过滤掉草稿后，仅把编译好的纯静态 `site/index.html` + 公开图片推送到公开的 `nemuzzz.github.io` 仓库（真物理隔离）。

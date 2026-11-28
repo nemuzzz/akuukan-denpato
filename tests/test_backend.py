@@ -1,5 +1,7 @@
+import base64
 from contextlib import closing
 import copy
+import hashlib
 import json
 import sqlite3
 import tempfile
@@ -12,6 +14,11 @@ from http.server import ThreadingHTTPServer
 from backend.database import LibraryRepository, ConflictError
 from backend.service import ValidationError
 from server import make_handler, ROOT
+
+TINY_PNG_BYTES = base64.b64decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+)
+TINY_PNG_URL = 'data:image/png;base64,' + base64.b64encode(TINY_PNG_BYTES).decode('ascii')
 
 
 class DatabaseTests(unittest.TestCase):
@@ -90,12 +97,97 @@ class DatabaseTests(unittest.TestCase):
         self.repo.backup(target)
         self.assertEqual(LibraryRepository(target).load(), self.repo.load())
 
+    def test_visibility_migration_and_asset_validation(self):
+        # Simulate an older v1 SQLite database missing the visibility column.
+        legacy_path = Path(self.temp.name) / 'legacy.sqlite3'
+        with closing(sqlite3.connect(legacy_path)) as con:
+            con.executescript(
+                """
+                CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+                CREATE TABLE library_meta(id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL DEFAULT 0, active_json TEXT NOT NULL DEFAULT '{}');
+                INSERT INTO library_meta(id, revision, active_json) VALUES(1, 3, '{}');
+                CREATE TABLE worlds(id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, theme TEXT NOT NULL, position INTEGER NOT NULL);
+                CREATE TABLE entries(
+                    id TEXT PRIMARY KEY,
+                    world_id TEXT NOT NULL REFERENCES worlds(id) ON DELETE CASCADE,
+                    title TEXT NOT NULL,
+                    parent_id TEXT,
+                    position INTEGER NOT NULL CHECK(position>=0),
+                    category TEXT NOT NULL DEFAULT '词条',
+                    body_html TEXT NOT NULL DEFAULT '',
+                    info_json TEXT NOT NULL DEFAULT '{}'
+                );
+                CREATE TABLE info_fields(entry_id TEXT NOT NULL, position INTEGER NOT NULL, label TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(entry_id,position));
+                INSERT INTO worlds VALUES('w1', '旧世界', '#2563eb', 0);
+                INSERT INTO entries VALUES('e1', 'w1', '旧词条', NULL, 0, '词条', '<p>hi</p>', '{"title":"旧词条","image":"","caption":"","illustration":false}');
+                """
+            )
+            con.commit()
+        migrated_repo = LibraryRepository(legacy_path)
+        loaded = migrated_repo.load()
+        self.assertEqual(loaded['document']['worlds'][0]['entries'][0]['visibility'], 'public')
+
+        # Draft visibility persists cleanly after migration.
+        doc = loaded['document']
+        doc['worlds'][0]['entries'][0]['visibility'] = 'draft'
+        digest = hashlib.sha256(TINY_PNG_BYTES).hexdigest()
+        doc['worlds'][0]['entries'][0]['info']['image'] = f'assets/{digest}.png'
+        self.assertEqual(migrated_repo.save(doc, 3), 4)
+        reloaded = migrated_repo.load()['document']
+        self.assertEqual(reloaded['worlds'][0]['entries'][0]['visibility'], 'draft')
+        self.assertEqual(reloaded['worlds'][0]['entries'][0]['info']['image'], f'assets/{digest}.png')
+
+        # Reject invalid visibility and unsafe asset paths.
+        bad_vis = copy.deepcopy(doc)
+        bad_vis['worlds'][0]['entries'][0]['visibility'] = 'hidden'
+        with self.assertRaises(ValidationError):
+            migrated_repo.save(bad_vis, 4)
+
+        for bad_img in ['assets/../evil.png', 'https://evil.example/a.png', 'assets/nothex.png']:
+            bad_doc = copy.deepcopy(doc)
+            bad_doc['worlds'][0]['entries'][0]['info']['image'] = bad_img
+            with self.assertRaises(ValidationError):
+                migrated_repo.save(bad_doc, 4)
+
     def test_api_and_private_files(self):
-        server = ThreadingHTTPServer(('127.0.0.1', 0), make_handler(self.repo, (ROOT / 'dist').resolve()))
+        assets_dir = Path(self.temp.name) / 'assets'
+        server = ThreadingHTTPServer(
+            ('127.0.0.1', 0),
+            make_handler(self.repo, (ROOT / 'dist').resolve(), assets_dir),
+        )
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         base = f'http://127.0.0.1:{server.server_port}'
         try:
+            # Upload and retrieve content-addressed PNG asset.
+            asset_req = Request(
+                base + '/api/assets',
+                json.dumps({'dataUrl': TINY_PNG_URL}).encode(),
+                {'Content-Type': 'application/json'},
+                method='POST',
+            )
+            with urlopen(asset_req) as response:
+                asset_res = json.load(response)
+            expected_path = f'assets/{hashlib.sha256(TINY_PNG_BYTES).hexdigest()}.png'
+            self.assertEqual(asset_res['path'], expected_path)
+            self.assertTrue((assets_dir / Path(expected_path).name).is_file())
+
+            with urlopen(base + '/' + expected_path) as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.read(), TINY_PNG_BYTES)
+                self.assertIn('immutable', response.headers.get('Cache-Control', ''))
+
+            # Reject corrupt PNG magic bytes.
+            bad_asset_req = Request(
+                base + '/api/assets',
+                json.dumps({'dataUrl': 'data:image/png;base64,' + base64.b64encode(b'notapng').decode()}).encode(),
+                {'Content-Type': 'application/json'},
+                method='POST',
+            )
+            with self.assertRaises(HTTPError) as error:
+                urlopen(bad_asset_req)
+            self.assertEqual(error.exception.code, 400)
+
             request = Request(
                 base + '/api/library',
                 json.dumps({'revision': 0, 'document': self.seed}).encode(),
@@ -112,7 +204,7 @@ class DatabaseTests(unittest.TestCase):
             with self.assertRaises(HTTPError) as error:
                 urlopen(request)
             self.assertEqual(error.exception.code, 409)
-            for path in ['/../data/wiki.sqlite3', '/frontend/seed.json', '/%2e%2e/server.py']:
+            for path in ['/../data/wiki.sqlite3', '/frontend/seed.json', '/%2e%2e/server.py', '/assets/../wiki.sqlite3']:
                 with self.assertRaises(HTTPError) as error:
                     urlopen(base + path)
                 self.assertEqual(error.exception.code, 404)

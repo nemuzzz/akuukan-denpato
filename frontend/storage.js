@@ -98,6 +98,8 @@ if (authDialog) {
 if ($('.ww-gh-logout')) {
   $('.ww-gh-logout').onclick = () => {
     if (dirty && !confirm('还有未发布到 GitHub 的更改，确定退出授权吗？')) return;
+    stopDeployStatusPolling();
+    setDeployStatus('');
     repository.logout();
     storageReady = false;
     dirty = false;
@@ -110,22 +112,91 @@ if ($('.ww-gh-logout')) {
 if ($('.ww-gh-publish')) {
   $('.ww-gh-publish').onclick = async () => {
     if (await persist()) {
-      announce('已提交到 GitHub，公开阅读站将在约 20 秒内自动更新。');
+      announce('已提交到 GitHub，正在自动构建公开阅读站…');
     }
   };
 }
 
+const { normalizeAssetRef } = WikiRepositories.assetHelpers;
 const safeName = WikiDomain.nameOK;
 const ALLOWED_HTML_TAGS = new Set([
   'P', 'DIV', 'SPAN', 'BR', 'H2', 'H3', 'H4', 'STRONG', 'B', 'EM', 'I', 'S', 'STRIKE', 'U',
   'UL', 'OL', 'LI', 'BLOCKQUOTE', 'A', 'IMG', 'DETAILS', 'SUMMARY', 'FONT',
-  'TABLE', 'THEAD', 'TBODY', 'TR', 'TD', 'TH', 'HR', 'SUP', 'SUB',
+  'TABLE', 'THEAD', 'TBODY', 'TR', 'TD', 'TH', 'HR', 'SUP', 'SUB', 'PRE', 'CODE',
 ]);
 const SAFE_STYLE_PROPS = new Set([
   'color', 'background-color', 'font-size', 'font-weight', 'font-style', 'text-decoration', 'text-align',
 ]);
-const SAFE_CLASSES = new Set(['ww-spoiler', 'ww-intro']);
+const WIDTH_STYLE_TAGS = new Set(['IMG', 'TABLE', 'TD', 'TH']);
+const SAFE_WIDTH_RE = /^\d{1,4}(?:\.\d+)?(?:px|%)$/;
+const SAFE_LANG_RE = /^[A-Za-z0-9_+#.-]{1,24}$/;
+const SAFE_CLASSES = new Set(['ww-spoiler', 'ww-intro', 'ww-code-block']);
 const SAFE_DATA_IMAGE_RE = /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=\s]+$/i;
+
+let deployPollTimer = 0;
+let deployPollToken = 0;
+
+function stopDeployStatusPolling() {
+  clearTimeout(deployPollTimer);
+  deployPollTimer = 0;
+  deployPollToken++;
+}
+
+function setDeployStatus(text, state = '', href = '') {
+  const el = $('.ww-deploy-status');
+  if (!el) return;
+  el.hidden = !text;
+  el.textContent = text;
+  if (state) el.dataset.state = state;
+  else delete el.dataset.state;
+  if (href) el.href = href;
+  else el.removeAttribute('href');
+}
+
+function startDeployStatusPolling(commitSha) {
+  if (!isGitHubMode || typeof repository.getDeployRunStatus !== 'function') return;
+  stopDeployStatusPolling();
+  const token = deployPollToken;
+  let attempts = 0;
+  setDeployStatus('正在触发公开站构建…', 'building');
+
+  async function poll() {
+    if (token !== deployPollToken || !repository.userLogin) return;
+    attempts++;
+    const status = await repository.getDeployRunStatus(commitSha);
+    if (token !== deployPollToken || !repository.userLogin) return;
+    if (status?.unavailable) {
+      setDeployStatus('已提交 GitHub（约 20 秒上线）', 'ready', '../');
+      return;
+    }
+    if (!status?.found) {
+      if (attempts >= 45) {
+        setDeployStatus('已提交 GitHub · 查看阅读站 ↗', 'ready', '../');
+        return;
+      }
+      if (attempts >= 4) {
+        setDeployStatus('等待 GitHub Actions 构建…', 'building');
+      }
+      deployPollTimer = setTimeout(poll, 4000);
+      return;
+    }
+    if (status.status === 'completed') {
+      if (status.conclusion === 'success') {
+        setDeployStatus('公开站已上线 · 查看 ↗', 'ready', '../');
+        announce('公开阅读站已构建上线！');
+      } else {
+        setDeployStatus('构建失败 · 查看日志 ↗', 'error', status.htmlUrl || '../');
+        announce('公开阅读站构建失败，请点击顶部状态查看日志。', true);
+      }
+      return;
+    }
+    setDeployStatus('正在构建公开站…', 'building', status.htmlUrl || '');
+    if (attempts >= 45) return;
+    deployPollTimer = setTimeout(poll, 4000);
+  }
+
+  deployPollTimer = setTimeout(poll, 2500);
+}
 
 function cleanHTML(html) {
   const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
@@ -134,13 +205,16 @@ function cleanHTML(html) {
       el.remove();
       continue;
     }
+    const presetAsset = el.tagName === 'IMG' ? normalizeAssetRef(el.getAttribute('data-asset')) : '';
     for (const attr of [...el.attributes]) {
       const name = attr.name.toLowerCase();
       const value = attr.value;
       if (name === 'style') {
         for (const property of [...el.style]) {
-          const propVal = el.style.getPropertyValue(property);
-          if (!SAFE_STYLE_PROPS.has(property) || /url\(|expression\(|@import/i.test(propVal)) {
+          const propVal = el.style.getPropertyValue(property).trim();
+          const allowWidth =
+            property === 'width' && WIDTH_STYLE_TAGS.has(el.tagName) && SAFE_WIDTH_RE.test(propVal);
+          if ((!SAFE_STYLE_PROPS.has(property) && !allowWidth) || /url\(|expression\(|@import/i.test(propVal)) {
             el.style.removeProperty(property);
           }
         }
@@ -151,13 +225,23 @@ function cleanHTML(html) {
         else el.removeAttribute('class');
       } else if (name === 'href' && el.tagName === 'A' && /^(https?:\/\/|#)/i.test(value.trim())) {
         el.setAttribute('href', value.trim());
-      } else if (name === 'src' && el.tagName === 'IMG' && SAFE_DATA_IMAGE_RE.test(value.trim())) {
-        el.setAttribute('src', value.trim());
+      } else if (name === 'src' && el.tagName === 'IMG') {
+        if (presetAsset) {
+          el.setAttribute('src', presetAsset);
+        } else {
+          const trimmed = value.trim();
+          const normAsset = normalizeAssetRef(trimmed);
+          if (SAFE_DATA_IMAGE_RE.test(trimmed)) el.setAttribute('src', trimmed);
+          else if (normAsset) el.setAttribute('src', normAsset);
+          else el.removeAttribute('src');
+        }
       } else if (
         (name === 'data-entry' && el.tagName === 'A' && safeName(value)) ||
         (name === 'data-entry-id' && el.tagName === 'A' && WikiDomain.validId(value))
       ) {
         // Keep safe internal entry references.
+      } else if (name === 'data-lang' && el.tagName === 'PRE' && SAFE_LANG_RE.test(value.trim())) {
+        el.setAttribute('data-lang', value.trim());
       } else if (
         ['alt', 'title'].includes(name) ||
         (el.tagName === 'FONT' && ['color', 'size', 'face'].includes(name)) ||
@@ -168,9 +252,12 @@ function cleanHTML(html) {
         el.removeAttribute(attr.name);
       }
     }
-    if (el.tagName === 'IMG' && !el.getAttribute('src')) {
-      el.remove();
-      continue;
+    if (el.tagName === 'IMG') {
+      if (presetAsset) el.setAttribute('src', presetAsset);
+      if (!el.getAttribute('src')) {
+        el.remove();
+        continue;
+      }
     }
     if (el.tagName === 'A' && !el.hasAttribute('data-entry') && !el.hasAttribute('data-entry-id')) {
       if (el.hasAttribute('href')) {
@@ -180,6 +267,78 @@ function cleanHTML(html) {
     }
   }
   return doc.body.innerHTML;
+}
+
+function hydrateAssetImages(container) {
+  if (!container) return;
+  for (const img of container.querySelectorAll('img')) {
+    const assetRef = normalizeAssetRef(img.getAttribute('data-asset') || img.getAttribute('src'));
+    if (!assetRef) continue;
+    img.dataset.asset = assetRef;
+    const displayUrl = repository.resolveAssetDisplayUrl(assetRef);
+    if (img.getAttribute('src') !== displayUrl) {
+      img.src = displayUrl;
+    }
+    if (!img.dataset.assetFallbackBound) {
+      img.dataset.assetFallbackBound = '1';
+      img.addEventListener(
+        'error',
+        async () => {
+          try {
+            const dataUrl = await repository.loadAssetDataUrl(assetRef);
+            if (dataUrl && img.isConnected) img.src = dataUrl;
+          } catch {
+            // Keep broken image indicator if asset is missing remotely.
+          }
+        },
+        { once: true }
+      );
+    }
+  }
+}
+
+async function inlineAssetUrl(raw) {
+  const ref = normalizeAssetRef(raw);
+  if (!ref) return raw;
+  return await repository.loadAssetDataUrl(ref);
+}
+
+async function inlineHtmlImages(html) {
+  const str = String(html || '');
+  if (!str.includes('assets/')) return str;
+  const doc = new DOMParser().parseFromString(str, 'text/html');
+  let changed = false;
+  for (const img of doc.body.querySelectorAll('img')) {
+    const ref = normalizeAssetRef(img.getAttribute('data-asset') || img.getAttribute('src'));
+    if (!ref) continue;
+    img.setAttribute('src', await inlineAssetUrl(ref));
+    img.removeAttribute('data-asset');
+    img.removeAttribute('data-asset-fallback-bound');
+    changed = true;
+  }
+  return changed ? doc.body.innerHTML : str;
+}
+
+async function inlineAssetsInDocument(doc) {
+  const cloned = structuredClone(doc);
+  for (const w of cloned.worlds || []) {
+    for (const e of w.entries || []) {
+      if (e.info?.image) e.info.image = await inlineAssetUrl(e.info.image);
+      if (e.html) e.html = await inlineHtmlImages(e.html);
+    }
+  }
+  return cloned;
+}
+
+async function inlineAssetsInView(view) {
+  const cloned = structuredClone(view);
+  for (const worldPages of Object.values(cloned.pages || {})) {
+    for (const rec of Object.values(worldPages || {})) {
+      if (rec.info?.image) rec.info.image = await inlineAssetUrl(rec.info.image);
+      if (rec.html) rec.html = await inlineHtmlImages(rec.html);
+    }
+  }
+  return cloned;
 }
 
 function snapshot() {
@@ -206,11 +365,14 @@ function persist() {
   writeChain = writeChain.catch(() => false).then(async () => {
     if (conflicted) return false;
     try {
-      await repository.save(data);
+      const saveResult = await repository.save(data);
       if (change === changeNumber) {
         dirty = false;
         hideConflictBanner();
         storageStatus('已保存到' + repository.label, 'ok');
+        if (isGitHubMode) {
+          startDeployStatusPolling(saveResult?.commitSha || repository.lastCommitSha);
+        }
       }
       return true;
     } catch (error) {
@@ -233,6 +395,7 @@ function validateSnapshot(raw) {
   const data = WikiDomain.migrate(raw);
   for (const w of data.worlds) {
     for (const e of w.entries) {
+      e.visibility = WikiDomain.normalizeVisibility(e.visibility);
       e.html = cleanHTML(e.html);
       e.info ??= WikiDomain.defaultInfo(e.title, e.category);
       const info = e.info;
@@ -251,10 +414,8 @@ function validateSnapshot(raw) {
       ) {
         throw Error('资讯卡格式不正确。');
       }
-      info.image =
-        typeof info.image === 'string' && SAFE_DATA_IMAGE_RE.test(info.image.trim())
-          ? info.image.trim()
-          : '';
+      const rawImg = typeof info.image === 'string' ? info.image.trim() : '';
+      info.image = SAFE_DATA_IMAGE_RE.test(rawImg) ? rawImg : normalizeAssetRef(rawImg);
       info.caption = String(info.caption || '').slice(0, 200);
       info.illustration = !!info.illustration;
     }
@@ -295,9 +456,10 @@ function restoreSnapshot(data) {
   }
 }
 
-function downloadBackup() {
+async function downloadBackup() {
   try {
-    const blob = new Blob([JSON.stringify(snapshot(), null, 2)], { type: 'application/json' });
+    const fullDoc = await inlineAssetsInDocument(snapshot());
+    const blob = new Blob([JSON.stringify(fullDoc, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -316,21 +478,37 @@ const shareDialog = $('.ww-share-dialog');
 
 function shareSummary() {
   const all = $('#ww-share-scope').value === 'all';
+  const includeDrafts = !!$('#ww-share-include-drafts')?.checked;
   const names = all ? Object.keys(pages) : [world];
-  const count = names.reduce((sum, name) => sum + Object.keys(pages[name] || {}).length, 0);
+  let totalCount = 0;
+  let publicCount = 0;
+  for (const name of names) {
+    const list = Object.values(pages[name] || {});
+    totalCount += list.length;
+    publicCount += WikiDomain.filterPublicEntries(list).length;
+  }
+  const draftCount = totalCount - publicCount;
+  const shown = includeDrafts ? totalCount : publicCount;
+  const draftNote = draftCount > 0 ? (includeDrafts ? `（含 ${draftCount} 个草稿）` : `（已过滤 ${draftCount} 个草稿）`) : '';
   $('.ww-share-summary').textContent =
-    names.length + ' 个亚空间，共 ' + count + ' 个词条（包含层级目录、正文、资讯卡与内嵌图片）。';
+    `${names.length} 个亚空间，将导出 ${shown} 个词条${draftNote}（包含层级目录、正文、资讯卡与内嵌图片）。`;
 }
 
 $('.ww-share').onclick = () => {
   $('.ww-share-export-status').textContent = '';
+  if ($('#ww-share-include-drafts')) $('#ww-share-include-drafts').checked = false;
   shareSummary();
   shareDialog.showModal();
 };
 $('#ww-share-scope').onchange = shareSummary;
+if ($('#ww-share-include-drafts')) $('#ww-share-include-drafts').onchange = shareSummary;
 $('.ww-close-export').onclick = () => shareDialog.close();
 
-$('.ww-download-share').onclick = () => {
+$('.ww-download-share').onclick = async () => {
+  const btn = $('.ww-download-share');
+  const prevLabel = btn.querySelector('span')?.textContent || '下载只读 HTML';
+  btn.disabled = true;
+  if (btn.querySelector('span')) btn.querySelector('span').textContent = '正在内联图片…';
   try {
     saveCurrent();
     for (const worldName of Object.keys(pages)) {
@@ -339,6 +517,7 @@ $('.ww-download-share').onclick = () => {
       }
     }
     const all = $('#ww-share-scope').value === 'all';
+    const includeDrafts = !!$('#ww-share-include-drafts')?.checked;
     const source = WikiDomain.toView(snapshot());
     const selected = all
       ? source
@@ -347,7 +526,8 @@ $('.ww-download-share').onclick = () => {
           pages: { [world]: source.pages[world] },
           worldThemes: { [world]: source.worldThemes[world] },
         };
-    const html = buildShareHTML(selected, { all });
+    const inlined = await inlineAssetsInView(selected);
+    const html = buildShareHTML(inlined, { all, includeDrafts });
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -357,9 +537,12 @@ $('.ww-download-share').onclick = () => {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
     $('.ww-share-export-status').textContent = '分享文件已生成，可直接将下载的 HTML 发给对方离线阅读。';
-    if (dirty) persist();
+    if (dirty && !isGitHubMode) persist();
   } catch (error) {
     $('.ww-share-export-status').textContent = '导出失败：' + error.message;
+  } finally {
+    btn.disabled = false;
+    if (btn.querySelector('span')) btn.querySelector('span').textContent = prevLabel;
   }
 };
 
@@ -419,6 +602,7 @@ prose.addEventListener('input', () => {
 });
 
 window.addEventListener('pagehide', () => {
+  stopDeployStatusPolling();
   clearTimeout(saveTimer);
   if (dirty && !conflicted && !isGitHubMode) persist();
 });

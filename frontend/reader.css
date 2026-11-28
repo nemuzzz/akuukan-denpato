@@ -152,6 +152,40 @@ button, summary { cursor: pointer; }
 }
 .prose table { display: block; overflow: auto; max-width: 100%; border-collapse: collapse; }
 .prose td, .prose th { border: 1px solid #dfe5ee; padding: 8px; }
+.prose code {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.88em;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.prose pre {
+  position: relative;
+  margin: 18px 0;
+  padding: 14px 16px;
+  background: #f8fafc;
+  border: 1px solid #dfe5ee;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+.prose pre code {
+  display: block;
+  background: transparent;
+  padding: 0;
+  font-size: inherit;
+  white-space: pre;
+}
+.prose pre[data-lang]::before {
+  content: attr(data-lang);
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  font-size: 11px;
+  color: #64748b;
+  font-family: system-ui, sans-serif;
+}
 .prose details {
   background: #f5f7fb;
   border: 1px solid #e4e8ef;

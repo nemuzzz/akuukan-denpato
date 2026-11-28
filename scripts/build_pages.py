@@ -1,6 +1,10 @@
 """Build static GitHub Pages reader site + authorized online editor from library JSON."""
 import argparse
+import base64
+import binascii
+import copy
 from datetime import datetime
+import hashlib
 import html as html_lib
 from html.parser import HTMLParser
 import json
@@ -24,23 +28,47 @@ SITE = ROOT / 'site'
 SAFE_TAGS = frozenset({
     'p', 'div', 'span', 'br', 'h2', 'h3', 'h4', 'strong', 'b', 'em', 'i', 's', 'strike', 'u',
     'ul', 'ol', 'li', 'blockquote', 'a', 'img', 'details', 'summary', 'font',
-    'table', 'thead', 'tbody', 'tr', 'td', 'th', 'hr', 'sup', 'sub',
+    'table', 'thead', 'tbody', 'tr', 'td', 'th', 'hr', 'sup', 'sub', 'pre', 'code',
 })
 VOID_TAGS = frozenset({'br', 'hr', 'img'})
 DROP_SUBTREE_TAGS = frozenset({'script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'template'})
 SAFE_STYLE_PROPS = frozenset({
     'color', 'background-color', 'font-size', 'font-weight', 'font-style', 'text-decoration', 'text-align',
 })
-SAFE_IMG_RE = re.compile(r'^data:image/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=\s]+$', re.I)
+WIDTH_STYLE_TAGS = frozenset({'img', 'table', 'td', 'th'})
+SAFE_WIDTH_RE = re.compile(r'^\d{1,4}(?:\.\d+)?(?:px|%)$')
+DATA_IMAGE_RE = re.compile(r'^data:(image/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=\s]+)$', re.I)
+ASSET_SRC_RE = re.compile(r'^(?:\.\./|\./|/)?(assets/[0-9a-f]{64}\.(?:png|jpg|jpeg|webp|gif))$')
+SAFE_LANG_RE = re.compile(r'^[A-Za-z0-9_+#.-]{1,24}$')
 SAFE_HREF_RE = re.compile(r'^(?:https?://|#)', re.I)
 WIKI_LINK_RE = re.compile(r'(\[\[[^\]\n]{1,100}\]\])')
+IMG_DATA_ATTR_RE = re.compile(
+    r'(<img\b[^>]*?\bsrc\s*=\s*)(["\'])(data:image/(?:png|jpeg|webp|gif);base64,[^"\']+)\2',
+    re.I,
+)
+MIME_TO_EXT = {
+    'image/png': 'png',
+    'image/jpeg': 'jpg',
+    'image/webp': 'webp',
+    'image/gif': 'gif',
+}
 
 
 def esc(value):
     return html_lib.escape(str(value or ''), quote=True)
 
 
-def sanitize_style(raw):
+def normalize_img_src(raw):
+    val = str(raw or '').strip()
+    if DATA_IMAGE_RE.fullmatch(val):
+        return val, None
+    match = ASSET_SRC_RE.fullmatch(val)
+    if match:
+        return match.group(1), match.group(1)
+    return '', None
+
+
+def sanitize_style(raw, tag=''):
     kept = []
     for part in str(raw or '').split(';'):
         if ':' not in part:
@@ -48,9 +76,69 @@ def sanitize_style(raw):
         prop, val = part.split(':', 1)
         prop = prop.strip().lower()
         val = val.strip()
-        if prop in SAFE_STYLE_PROPS and val and not re.search(r'url\(|expression\(|@import', val, re.I):
+        if not val or re.search(r'url\(|expression\(|@import', val, re.I):
+            continue
+        if prop in SAFE_STYLE_PROPS:
             kept.append(f'{prop}:{val}')
+        elif prop == 'width' and tag in WIDTH_STYLE_TAGS and SAFE_WIDTH_RE.fullmatch(val):
+            kept.append(f'width:{val}')
     return ';'.join(kept)
+
+
+def filter_public_entries(entries):
+    by_parent = {}
+    for entry in entries:
+        by_parent.setdefault(entry.get('parentId'), []).append(entry)
+    hidden = set()
+    todo = [entry['id'] for entry in entries if entry.get('visibility') == 'draft']
+    while todo:
+        eid = todo.pop()
+        if eid in hidden:
+            continue
+        hidden.add(eid)
+        for child in by_parent.get(eid, []):
+            todo.append(child['id'])
+    return [entry for entry in entries if entry['id'] not in hidden]
+
+
+def extract_inline_assets(library_data, assets_dir):
+    assets_path = Path(assets_dir)
+    cloned = copy.deepcopy(library_data)
+
+    def store_data_url(raw_url):
+        match = DATA_IMAGE_RE.fullmatch(str(raw_url or '').strip())
+        if not match:
+            return None
+        mime = match.group(1).lower()
+        b64_clean = re.sub(r'\s+', '', match.group(2))
+        try:
+            raw_bytes = base64.b64decode(b64_clean, validate=True)
+        except (binascii.Error, ValueError):
+            return None
+        if not raw_bytes:
+            return None
+        digest = hashlib.sha256(raw_bytes).hexdigest()
+        ext = MIME_TO_EXT[mime]
+        filename = f'{digest}.{ext}'
+        assets_path.mkdir(parents=True, exist_ok=True)
+        dest = assets_path / filename
+        if not dest.exists():
+            dest.write_bytes(raw_bytes)
+        return f'assets/{filename}'
+
+    for world in cloned.get('worlds', []):
+        for entry in world.get('entries', []):
+            info = entry.get('info')
+            if isinstance(info, dict) and isinstance(info.get('image'), str):
+                saved_ref = store_data_url(info['image'])
+                if saved_ref:
+                    info['image'] = saved_ref
+            if isinstance(entry.get('html'), str) and 'data:image/' in entry['html'].lower():
+                def repl(m):
+                    saved_ref = store_data_url(m.group(3))
+                    return f'{m.group(1)}{m.group(2)}{saved_ref or m.group(3)}{m.group(2)}'
+                entry['html'] = IMG_DATA_ATTR_RE.sub(repl, entry['html'])
+    return cloned
 
 
 class ReaderHTMLProcessor(HTMLParser):
@@ -62,6 +150,7 @@ class ReaderHTMLProcessor(HTMLParser):
         self.lookup_entry = lookup_entry
         self.out = []
         self.sections = []
+        self.used_assets = set()
         self.drop_depth = 0
         self.heading_tag = None
         self.heading_buf = []
@@ -93,19 +182,25 @@ class ReaderHTMLProcessor(HTMLParser):
         cleaned = []
         for k, v in attr_map.items():
             if k == 'style':
-                s = sanitize_style(v)
+                s = sanitize_style(v, t)
                 if s:
                     cleaned.append(f'style="{esc(s)}"')
             elif k == 'href' and t == 'a' and SAFE_HREF_RE.match(v.strip()):
                 cleaned.append(f'href="{esc(v.strip())}"')
-            elif k == 'src' and t == 'img' and SAFE_IMG_RE.match(v.strip()):
-                cleaned.append(f'src="{esc(v.strip())}"')
+            elif k == 'src' and t == 'img':
+                norm_src, asset_rel = normalize_img_src(v)
+                if norm_src:
+                    cleaned.append(f'src="{esc(norm_src)}"')
+                    if asset_rel:
+                        self.used_assets.add(asset_rel)
             elif k in ('alt', 'title'):
                 cleaned.append(f'{k}="{esc(v)}"')
             elif t == 'font' and k in ('color', 'size', 'face'):
                 cleaned.append(f'{k}="{esc(v)}"')
             elif t == 'details' and k == 'open':
                 cleaned.append('open')
+            elif t == 'pre' and k == 'data-lang' and SAFE_LANG_RE.fullmatch(v.strip()):
+                cleaned.append(f'data-lang="{esc(v.strip())}"')
 
         if t == 'img' and not any(a.startswith('src=') for a in cleaned):
             return
@@ -185,8 +280,11 @@ def ordered_entries(entries):
     return ordered
 
 
-def render_reader_html(library_data, editor_href='./editor/', publish_date=None):
+def render_reader_html(library_data, editor_href='./editor/', publish_date=None, include_drafts=False, used_assets_out=None):
     data = validate_library(library_data)
+    if not any(world['entries'] for world in data['worlds']):
+        raise ValueError('词条库为空，无法生成站点。')
+
     css = (FRONT / 'reader.css').read_text(encoding='utf-8')
     runtime = (FRONT / 'reader-runtime.js').read_text(encoding='utf-8').replace('</script', '<\\/script')
 
@@ -194,7 +292,8 @@ def render_reader_html(library_data, editor_href='./editor/', publish_date=None)
     lookup_name = {}
     lookup_id = {}
     for wi, world in enumerate(data['worlds']):
-        for pi, (entry, depth, ancestors) in enumerate(ordered_entries(world['entries'])):
+        visible_entries = world['entries'] if include_drafts else filter_public_entries(world['entries'])
+        for pi, (entry, depth, ancestors) in enumerate(ordered_entries(visible_entries)):
             dom_id = f'entry-{wi}-{pi}'
             item = {
                 'world': world['name'],
@@ -210,8 +309,31 @@ def render_reader_html(library_data, editor_href='./editor/', publish_date=None)
             lookup_name[(world['name'], entry['title'])] = item
             lookup_id[(world['name'], entry['id'])] = item
 
+    date_str = publish_date or datetime.now().strftime('%Y-%m-%d')
+    editor_link = f' · <a href="{esc(editor_href)}">授权编辑端</a>' if editor_href else ''
+
     if not records:
-        raise ValueError('词条库为空，无法生成站点。')
+        return (
+            '<!doctype html>\n<html lang="zh-CN"><head>'
+            '<meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            '<meta name="color-scheme" content="light">'
+            f'<link rel="icon" href="{FAVICON}">'
+            '<title>亚空间电波塔 · 知らない世界を見せてよ</title>'
+            f'<style>{css}</style></head>'
+            '<body>'
+            '<header class="top">'
+            '<a class="brand" href="#">亚空间电波塔<small>知らない世界を見せてよ</small></a>'
+            '<span class="badge">在线阅读 · 0 个公开词条</span>'
+            '</header>'
+            '<div class="layout" style="grid-template-columns:1fr">'
+            '<main class="reading"><article class="entry"><h1>暂无公开词条</h1>'
+            '<p class="empty">当前暂无已公开词条，所有草稿词条已在公开站自动隐藏。</p>'
+            + (f'<p><a href="{esc(editor_href)}">前往授权编辑端管理词条 →</a></p>' if editor_href else '')
+            + '</article></main></div>'
+            f'<footer class="site-footer">亚空间电波塔 · 发布于 {esc(date_str)}{editor_link}</footer>'
+            '</body></html>'
+        )
 
     def lookup(world_name, title='', entry_id=''):
         if entry_id and (world_name, entry_id) in lookup_id:
@@ -240,12 +362,17 @@ def render_reader_html(library_data, editor_href='./editor/', publish_date=None)
         processor = ReaderHTMLProcessor(dom_id, lambda t, eid, wn=world_name: lookup(wn, t, eid))
         processor.feed(entry['html'])
         processor.close()
+        if used_assets_out is not None:
+            used_assets_out.update(processor.used_assets)
 
         sections_html = ''.join(processor.sections)
         info = entry['info']
         ink = contrast_ink(item['theme'])
-        if info.get('image'):
-            img_html = f'<img src="{esc(info["image"])}" alt="{esc(info.get("caption") or info["title"] or entry["title"])}">'
+        info_img_src, info_asset_rel = normalize_img_src(info.get('image'))
+        if info_asset_rel and used_assets_out is not None:
+            used_assets_out.add(info_asset_rel)
+        if info_img_src:
+            img_html = f'<img src="{esc(info_img_src)}" alt="{esc(info.get("caption") or info["title"] or entry["title"])}">'
         elif info.get('illustration'):
             img_html = '<div class="moon-art" role="img" aria-label="星月示意图">☾</div>'
         else:
@@ -298,15 +425,15 @@ def render_reader_html(library_data, editor_href='./editor/', publish_date=None)
 
     nav_groups = []
     for world in data['worlds']:
+        world_records = [r for r in records if r['world_id'] == world['id']]
+        if not world_records:
+            continue
         links = ''.join(
             f'<a class="entry-link" style="--depth:{min(r["depth"], 6)}" href="#{r["dom_id"]}">{esc(r["title"])}</a>'
-            for r in records
-            if r['world_id'] == world['id']
+            for r in world_records
         )
         nav_groups.append(f'<section class="group"><h2>{esc(world["name"])}</h2>{links}</section>')
 
-    date_str = publish_date or datetime.now().strftime('%Y-%m-%d')
-    editor_link = f' · <a href="{esc(editor_href)}">授权编辑端</a>' if editor_href else ''
     return (
         '<!doctype html>\n<html lang="zh-CN"><head>'
         '<meta charset="utf-8">'
@@ -344,6 +471,7 @@ def build_pages(
     oauth_client_id='',
     oauth_exchange_url='',
     out_dir=SITE,
+    assets_dir=None,
 ):
     build_frontend()
     out_dir = Path(out_dir)
@@ -356,9 +484,26 @@ def build_pages(
         json_path = FRONT / 'seed.json'
     library_data = json.loads(json_path.read_text(encoding='utf-8'))
 
-    reader_html = render_reader_html(library_data, editor_href='./editor/')
+    if assets_dir is not None:
+        src_assets_dir = Path(assets_dir)
+    elif source_json and (Path(source_json).parent / 'assets').is_dir():
+        src_assets_dir = Path(source_json).parent / 'assets'
+    else:
+        src_assets_dir = ROOT / 'content' / 'assets'
+
+    used_assets = set()
+    reader_html = render_reader_html(library_data, editor_href='./editor/', used_assets_out=used_assets)
     (out_dir / 'index.html').write_text(reader_html, encoding='utf-8')
     (out_dir / '.nojekyll').write_text('', encoding='utf-8')
+
+    if used_assets and src_assets_dir.is_dir():
+        src_assets_resolved = src_assets_dir.resolve()
+        for rel in sorted(used_assets):
+            src_file = (src_assets_dir / Path(rel).name).resolve()
+            if src_file.is_relative_to(src_assets_resolved) and src_file.is_file():
+                dest_file = out_dir / rel
+                dest_file.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src_file, dest_file)
 
     editor_dir = out_dir / 'editor'
     editor_dir.mkdir(exist_ok=True)
@@ -389,6 +534,7 @@ def build_pages(
 def main():
     parser = argparse.ArgumentParser(description='Build static GitHub Pages reader & authorized editor.')
     parser.add_argument('--from-db', type=Path, help='Export local SQLite database into content/library.json first.')
+    parser.add_argument('--extract-assets', action='store_true', help='Extract inline data:image URLs into content/assets/.')
     parser.add_argument('--source', type=Path, help='Library v2 JSON file (default: content/library.json).')
     parser.add_argument('--repo', default='', help='GitHub owner/repo slug (defaults to GITHUB_REPOSITORY env).')
     parser.add_argument('--branch', default='main', help='Target branch for GitHub editor commits.')
@@ -401,10 +547,18 @@ def main():
         loaded = LibraryRepository(args.from_db).load()
         if not loaded or not loaded.get('document'):
             raise SystemExit('SQLite 数据库为空，无法导出。')
+        exported = extract_inline_assets(loaded['document'], ROOT / 'content' / 'assets')
         target = ROOT / 'content' / 'library.json'
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(loaded['document'], ensure_ascii=False, indent=2), encoding='utf-8')
+        target.write_text(json.dumps(exported, ensure_ascii=False, indent=2), encoding='utf-8')
         print(f'Exported SQLite snapshot to {target}')
+    elif args.extract_assets:
+        target = args.source or (ROOT / 'content' / 'library.json')
+        if target.is_file():
+            raw = json.loads(target.read_text(encoding='utf-8'))
+            extracted = extract_inline_assets(raw, target.parent / 'assets')
+            target.write_text(json.dumps(extracted, ensure_ascii=False, indent=2), encoding='utf-8')
+            print(f'Extracted inline assets from {target}')
 
     build_pages(
         source_json=args.source,

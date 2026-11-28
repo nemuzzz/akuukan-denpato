@@ -16,6 +16,12 @@ class LibraryRepository:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with closing(self.connect()) as connection:
             connection.executescript(Path(__file__).with_name('schema.sql').read_text(encoding='utf-8'))
+            cols = {row['name'] for row in connection.execute('PRAGMA table_info(entries)')}
+            if 'visibility' not in cols:
+                connection.execute(
+                    "ALTER TABLE entries ADD COLUMN visibility TEXT NOT NULL DEFAULT 'public' CHECK(visibility IN ('public','draft'))"
+                )
+            connection.execute('INSERT OR IGNORE INTO schema_migrations(version) VALUES(2)')
 
     def connect(self):
         connection = sqlite3.connect(self.path, timeout=10, isolation_level=None)
@@ -60,6 +66,7 @@ class LibraryRepository:
                         'parentId': e['parent_id'],
                         'position': e['position'],
                         'category': e['category'],
+                        'visibility': e['visibility'] if e['visibility'] in ('public', 'draft') else 'public',
                         'html': e['body_html'],
                         'info': info,
                     })
@@ -99,7 +106,7 @@ class LibraryRepository:
                         'illustration': entry['info']['illustration'],
                     }
                     con.execute(
-                        'INSERT INTO entries VALUES(?,?,?,?,?,?,?,?)',
+                        'INSERT INTO entries(id,world_id,title,parent_id,position,category,body_html,info_json,visibility) VALUES(?,?,?,?,?,?,?,?,?)',
                         (
                             entry['id'],
                             world['id'],
@@ -109,6 +116,7 @@ class LibraryRepository:
                             entry['category'],
                             entry['html'],
                             json.dumps(info, ensure_ascii=False),
+                            entry['visibility'],
                         ),
                     )
                     con.executemany(

@@ -1,8 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const D = require('../domain/library.js');
+require('../frontend/repositories.js');
 
 const seed = () => JSON.parse(fs.readFileSync(path.join(__dirname, '../frontend/seed.json'), 'utf8'));
 
@@ -107,13 +109,14 @@ test('v1 migration preserves user text/images and rejects malformed v1 objects',
   const data = D.migrate(raw);
   assert.equal(JSON.stringify(raw), before);
   assert.deepEqual(D.fromView(D.toView(data)), data);
+  assert.equal(D.fromView(D.toView(data)).worlds[0].entries[0].visibility, 'public');
   assert.equal(data.worlds[0].entries[0].parentId, null);
 
   assert.throws(() => D.migrate({ version: 1, pages: { bad: null } }));
   assert.throws(() => D.migrate({ version: 1, pages: { bad: { x: null } } }));
 });
 
-test('version 2 rejects dangling parents, duplicate IDs and cycles', () => {
+test('version 2 rejects dangling parents, duplicate IDs, cycles and invalid visibility', () => {
   for (const change of [
     w => { w.entries[0].parentId = 'missing'; },
     w => { w.entries[0].id = w.entries[1].id; },
@@ -121,9 +124,42 @@ test('version 2 rejects dangling parents, duplicate IDs and cycles', () => {
       w.entries[0].parentId = w.entries[1].id;
       w.entries[1].parentId = w.entries[0].id;
     },
+    w => { w.entries[0].visibility = 'secret'; },
   ]) {
     const data = seed();
     change(data.worlds[0]);
     assert.throws(() => D.validate(data));
   }
+});
+
+test('filterPublicEntries hides draft entries and their descendants while preserving public subtrees', () => {
+  const data = seed();
+  const entries = data.worlds[0].entries;
+  const roleFolder = entries.find(e => e.title === '角色档案');
+  roleFolder.visibility = 'draft';
+
+  const pub = D.filterPublicEntries(entries);
+  const pubTitles = new Set(pub.map(e => e.title));
+  assert.equal(pubTitles.has('角色档案'), false);
+  assert.equal(pubTitles.has('月见'), false);
+  assert.equal(pubTitles.has('白榆'), false);
+  assert.equal(pubTitles.has('回声群岛'), true);
+  D.assertTree(pub);
+
+  // Roundtrip draft through toView/fromView
+  const view = D.toView(data);
+  assert.equal(view.pages['星海纪']['角色档案'].visibility, 'draft');
+  const restored = D.fromView(view);
+  assert.equal(restored.worlds[0].entries.find(e => e.title === '角色档案').visibility, 'draft');
+});
+
+test('assetHelpers normalize asset paths and compute matching SHA-256 digests', async () => {
+  const { normalizeAssetRef, sha256Hex } = globalThis.WikiRepositories.assetHelpers;
+  const sample = new TextEncoder().encode('akuukan-denpato-phase-b');
+  const expected = crypto.createHash('sha256').update(sample).digest('hex');
+  assert.equal(await sha256Hex(sample), expected);
+  assert.equal(normalizeAssetRef(`../assets/${expected}.png`), `assets/${expected}.png`);
+  assert.equal(normalizeAssetRef(`./assets/${expected}.jpg`), `assets/${expected}.jpg`);
+  assert.equal(normalizeAssetRef(`assets/../${expected}.png`), '');
+  assert.equal(normalizeAssetRef('https://evil.example/a.png'), '');
 });

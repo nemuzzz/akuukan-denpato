@@ -3,6 +3,11 @@
   const FORBIDDEN_NAMES = new Set(['__proto__', 'constructor', 'prototype']);
   const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
   const ID_RE = /^[A-Za-z0-9_-]{1,100}$/;
+  const VALID_VISIBILITY = new Set(['public', 'draft']);
+
+  function normalizeVisibility(value) {
+    return value === 'draft' ? 'draft' : 'public';
+  }
 
   function id() {
     if (globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function') {
@@ -62,6 +67,9 @@
       if (!nameOK(entry.title) || names.has(entry.title)) throw Error('词条名称无效或重复。');
       if (!Number.isSafeInteger(entry.position) || entry.position < 0) throw Error('词条顺序无效。');
       if (entry.parentId !== null && !validId(entry.parentId)) throw Error('上级词条 ID 无效。');
+      if (entry.visibility !== undefined && !VALID_VISIBILITY.has(entry.visibility)) {
+        throw Error('词条可见性无效。');
+      }
       byId.set(entry.id, entry);
       names.add(entry.title);
     }
@@ -197,11 +205,28 @@
     return removed;
   }
 
+  function filterPublicEntries(entries) {
+    assertTree(entries);
+    const hidden = new Set();
+    for (const entry of entries) {
+      if (normalizeVisibility(entry.visibility) === 'draft') {
+        hidden.add(entry.id);
+        for (const childId of descendants(entries, entry.id)) hidden.add(childId);
+      }
+    }
+    return entries.filter(e => !hidden.has(e.id));
+  }
+
   function migrate(raw) {
     if (!raw || typeof raw !== 'object') throw Error('请选择有效的百科备份。');
     if (raw.version === 2) {
       const data = structuredClone(raw);
       validate(data);
+      for (const w of data.worlds) {
+        for (const e of w.entries) {
+          e.visibility = normalizeVisibility(e.visibility);
+        }
+      }
       return data;
     }
     if (raw.version !== 1 || !raw.pages || typeof raw.pages !== 'object' || Array.isArray(raw.pages)) {
@@ -226,6 +251,7 @@
             parentId: null,
             position: i,
             category,
+            visibility: normalizeVisibility(e.visibility),
             html: typeof e.html === 'string' ? e.html : '',
             info: e.info && typeof e.info === 'object' ? e.info : defaultInfo(title, category),
           };
@@ -282,7 +308,9 @@
       worldThemes[w.name] = w.theme;
       pages[w.name] = Object.create(null);
       for (const e of w.entries) {
-        pages[w.name][e.title] = structuredClone(e);
+        const clone = structuredClone(e);
+        clone.visibility = normalizeVisibility(clone.visibility);
+        pages[w.name][e.title] = clone;
       }
     }
     const w = data.worlds.find(item => item.id === data.active?.worldId) || data.worlds[0];
@@ -302,10 +330,14 @@
       id: view.worldIds[name],
       name,
       theme: view.worldThemes[name] || '#2563eb',
-      entries: Object.entries(entries).map(([title, record]) => ({
-        ...structuredClone(record),
-        title,
-      })),
+      entries: Object.entries(entries).map(([title, record]) => {
+        const copy = structuredClone(record);
+        if (copy.visibility === undefined) copy.visibility = 'public';
+        return {
+          ...copy,
+          title,
+        };
+      }),
     }));
     const data = {
       version: 2,
@@ -323,6 +355,8 @@
     id,
     nameOK,
     validId,
+    normalizeVisibility,
+    filterPublicEntries,
     defaultInfo,
     assertTree,
     children,

@@ -172,6 +172,9 @@
       prose.focus();
       syncToolbarState();
     } else {
+      hideWikiLinkPopup();
+      hideTableBar();
+      deselectImage();
       decorateProseLinks();
       toc();
     }
@@ -183,21 +186,55 @@
     }
   }
 
+  function syncVisibilityControls() {
+    const current = page ? pages[world]?.[page] : null;
+    const badge = $('.ww-draft-badge');
+    const btn = $('.ww-toggle-visibility');
+    if (!current) {
+      if (badge) badge.hidden = true;
+      if (btn) btn.hidden = true;
+      return;
+    }
+    const all = entries();
+    const ownDraft = WikiDomain.normalizeVisibility(current.visibility) === 'draft';
+    const effDraft = isEntryEffectivelyDraft(current, all);
+    if (badge) {
+      badge.hidden = !effDraft;
+      badge.textContent = ownDraft ? '草稿 · 仅编辑可见' : '上级为草稿 · 仅编辑可见';
+    }
+    if (btn) {
+      btn.hidden = guest;
+      btn.classList.toggle('is-draft', ownDraft);
+      btn.title = ownDraft
+        ? '当前为草稿（仅编辑端可见），点击设为公开'
+        : effDraft
+          ? '本词条设为公开，但上级词条为草稿'
+          : '当前公开可见，点击转为草稿';
+      const span = btn.querySelector('span');
+      if (span) span.textContent = ownDraft ? '草稿' : '公开';
+    }
+  }
+
   function openPage(name, options = {}) {
     if (!safeName(name) || !Object.hasOwn(pages[world] || {}, name)) return;
     const changed = page !== name;
     saveCurrent();
     clearInPageHighlights();
     hideInfoPreview();
+    hideWikiLinkPopup();
+    hideTableBar();
+    deselectImage();
     page = name;
     const data = pages[world][page];
     recordRecent(world, data.id);
     prose.innerHTML = cleanHTML(data.html);
+    hydrateAssetImages(prose);
     decorateProseLinks();
     $('.ww-title').textContent = page;
     $('.ww-category').textContent = data.category || '词条';
     $('.ww-seal').textContent = page.slice(0, 1);
     $('.ww-entry-settings').hidden = guest;
+    syncVisibilityControls();
     renderBreadcrumb();
     renderCurrentInfo();
     renderSubEntries();
@@ -222,12 +259,17 @@
     guest = value;
     $('.ww-guest-banner').hidden = !guest;
     $$(
-      '.ww-edit,.ww-share,.ww-new,.ww-new-inline,.ww-add-world,.ww-manage-world,.ww-edit-info,.ww-theme-settings,.ww-entry-settings,.ww-add-sub-entry'
+      '.ww-edit,.ww-share,.ww-new,.ww-new-inline,.ww-add-world,.ww-manage-world,.ww-edit-info,.ww-theme-settings,.ww-entry-settings,.ww-toggle-visibility,.ww-add-sub-entry'
     ).forEach(el => {
-      el.hidden = guest || (el.classList.contains('ww-entry-settings') && !page) || (el.classList.contains('ww-edit-info') && !page);
+      el.hidden =
+        guest ||
+        (el.classList.contains('ww-entry-settings') && !page) ||
+        (el.classList.contains('ww-toggle-visibility') && !page) ||
+        (el.classList.contains('ww-edit-info') && !page);
     });
     $('.ww-view span').textContent = guest ? '退出预览' : '访客预览';
     $('.ww-avatar').textContent = guest ? '客' : '我';
+    syncVisibilityControls();
     decorateProseLinks();
     renderSubEntries();
     updateNavigation();
@@ -269,6 +311,17 @@
   $('.ww-exit-guest').onclick = () => guestMode(false);
   $('.ww-entry-settings').onclick = () => {
     if (page && pages[world]?.[page]) openEntryDialog(pages[world][page].id);
+  };
+  $('.ww-toggle-visibility').onclick = () => {
+    if (guest || !page || !pages[world]?.[page]) return;
+    const entry = pages[world][page];
+    const next = WikiDomain.normalizeVisibility(entry.visibility) === 'draft' ? 'public' : 'draft';
+    entry.visibility = next;
+    syncVisibilityControls();
+    updateNavigation();
+    renderSubEntries();
+    persist();
+    announce(next === 'draft' ? '已转为草稿（公开站与默认分享将隐藏此词条及下级）。' : '已设为公开。');
   };
   $('.ww-add-sub-entry').onclick = () => {
     if (page && pages[world]?.[page]) create('page', { parentId: pages[world][page].id });
@@ -322,6 +375,7 @@
     $('.ww-create-title').textContent = type === 'world' ? '创建亚空间' : '新建词条';
     $('.ww-create-kind-wrap').hidden = type === 'world';
     $('.ww-create-parent').hidden = type === 'world';
+    $('.ww-create-visibility').hidden = type === 'world';
     createThemeWrap.hidden = type !== 'world';
     $('.ww-create-hint').textContent =
       type === 'world'
@@ -333,6 +387,9 @@
       fillParentOptions($('#ww-parent'));
       const defaultParent = prefill.parentId !== undefined ? prefill.parentId || '' : pages[world]?.[page]?.id || '';
       $('#ww-parent').value = defaultParent;
+      const parentEntry = defaultParent ? entryById(defaultParent) : null;
+      $('#ww-create-visibility').value =
+        prefill.visibility || (isEntryEffectivelyDraft(parentEntry) ? 'draft' : 'public');
       $('#ww-kind').value = prefill.category || '词条';
       $('#ww-categories').replaceChildren(
         ...[...new Set(entries().map(e => e.category).filter(Boolean))].map(name => new Option(name, name))
@@ -384,6 +441,7 @@
         position: 0,
         html: '<p>在这里记录「' + escapeText(name) + '」的世界观设定。</p>',
         category: '词条',
+        visibility: 'public',
         info: WikiDomain.defaultInfo(title),
       };
       $('#ww-world').add(new Option(name, name));
@@ -403,6 +461,7 @@
       }
       const parentId = $('#ww-parent').value || null;
       const category = ($('#ww-kind').value.trim() || '词条').slice(0, 100);
+      const visibility = WikiDomain.normalizeVisibility($('#ww-create-visibility').value);
       pages[world][name] = {
         id: WikiDomain.id(),
         title: name,
@@ -410,6 +469,7 @@
         position: WikiDomain.children(entries(), parentId).length,
         html: '<p>写下关于“' + escapeText(name) + '”的设定。</p>',
         category,
+        visibility,
         info: WikiDomain.defaultInfo(name, category),
       };
       if (parentId) collapsedEntries.delete(parentId);
@@ -503,21 +563,49 @@
   };
 
   // Rich-text editing commands, selection & clean paste
+  function markProseDirty(immediate = false) {
+    dirty = true;
+    clearTimeout(saveTimer);
+    if (isGitHubMode) {
+      storageStatus('有未发布更改（按 Ctrl+S 或点“保存并发布”）', 'saving');
+      $('.ww-save-status').textContent = '编辑中 · 未发布（Ctrl+S）';
+      return;
+    }
+    $('.ww-save-status').textContent = '编辑中 · 自动保存';
+    storageStatus('有未保存更改…', 'saving');
+    if (immediate) persist();
+    else saveTimer = setTimeout(persist, 450);
+  }
+
   function rememberSelection() {
     const sel = window.getSelection();
     if (sel.rangeCount && prose.contains(sel.anchorNode)) {
       range = sel.getRangeAt(0).cloneRange();
     }
     syncToolbarState();
+    syncTableBar();
   }
 
-  prose.addEventListener('keyup', rememberSelection);
-  prose.addEventListener('mouseup', rememberSelection);
+  prose.addEventListener('keyup', () => {
+    rememberSelection();
+    detectWikiLinkContext();
+  });
+  prose.addEventListener('mouseup', () => {
+    rememberSelection();
+    detectWikiLinkContext();
+  });
   document.addEventListener('selectionchange', () => {
-    if (editing && document.activeElement === prose) syncToolbarState();
+    if (editing && (document.activeElement === prose || prose.contains(window.getSelection()?.anchorNode))) {
+      syncToolbarState();
+      syncTableBar();
+    }
   });
   prose.addEventListener('input', () => {
-    $('.ww-save-status').textContent = '编辑中 · 自动保存';
+    $('.ww-save-status').textContent = isGitHubMode ? '编辑中 · 未发布（Ctrl+S）' : '编辑中 · 自动保存';
+    if (selectedImg && (!selectedImg.isConnected || !prose.contains(selectedImg))) deselectImage();
+    else if (selectedImg) positionImgResizer();
+    detectWikiLinkContext();
+    syncTableBar();
   });
 
   function insertImageFile(file) {
@@ -533,12 +621,35 @@
     const targetWorld = world;
     const targetPage = page;
     const reader = new FileReader();
-    reader.onload = () => {
-      if (targetWorld !== world || targetPage !== page || !editing) return;
-      command('insertImage', reader.result);
-      dirty = true;
-      persist();
-      announce('图片已插入并随正文保存。');
+    reader.onload = async () => {
+      try {
+        const assetRef = await repository.prepareAssetFromDataUrl(reader.result);
+        if (targetWorld !== world || targetPage !== page || !editing) return;
+        const img = document.createElement('img');
+        const normRef = normalizeAssetRef(assetRef);
+        if (normRef) {
+          img.dataset.asset = normRef;
+          img.src = repository.resolveAssetDisplayUrl(normRef);
+        } else {
+          img.src = assetRef;
+        }
+        const altBase = String(file.name || '').replace(/\.[^.]+$/, '').slice(0, 80);
+        if (altBase) img.alt = altBase;
+        command('insertHTML', img.outerHTML);
+        hydrateAssetImages(prose);
+        dirty = true;
+        saveCurrent();
+        if (isGitHubMode) {
+          storageStatus('有未发布更改（按 Ctrl+S 或点“保存并发布”）', 'saving');
+          $('.ww-save-status').textContent = '编辑中 · 未发布（Ctrl+S）';
+          announce('图片已插入，点击“保存并发布”将自动拆分提交。');
+        } else {
+          persist();
+          announce('图片已插入并随正文保存。');
+        }
+      } catch (error) {
+        announce(error.message || '图片插入失败，请重试。', true);
+      }
     };
     reader.onerror = () => announce('图片读取失败，请重试。', true);
     reader.readAsDataURL(file);
@@ -548,6 +659,13 @@
     if (!editing) return;
     const dt = e.clipboardData;
     if (!dt) return;
+    const sel = window.getSelection();
+    const anchorEl = sel?.anchorNode?.nodeType === 1 ? sel.anchorNode : sel?.anchorNode?.parentElement;
+    if (anchorEl?.closest?.('pre, code')) {
+      e.preventDefault();
+      document.execCommand('insertText', false, dt.getData('text/plain'));
+      return;
+    }
     const imageItem = Array.from(dt.items || []).find(item => /^image\/(png|jpeg|webp|gif)$/.test(item.type));
     if (imageItem) {
       e.preventDefault();
@@ -603,6 +721,646 @@
   };
   $('.ww-insert-hr').onmousedown = e => e.preventDefault();
   $('.ww-insert-hr').onclick = () => command('insertHorizontalRule');
+
+  // Helper: insert block nodes cleanly at caret (avoids wrapping <pre>/<table> inside empty <p>)
+  function insertBlocksAtSelection(nodes, focusNode = null, collapseStart = true) {
+    if (!editing) return;
+    restore();
+    const sel = window.getSelection();
+    if (!sel.rangeCount) return;
+    const r = sel.getRangeAt(0);
+    r.deleteContents();
+    const anchorEl = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
+    const emptyPara = anchorEl?.closest?.('p');
+    if (
+      emptyPara &&
+      emptyPara.parentElement === prose &&
+      !emptyPara.textContent.trim() &&
+      !emptyPara.querySelector('img')
+    ) {
+      emptyPara.replaceWith(...nodes);
+    } else {
+      for (let i = nodes.length - 1; i >= 0; i--) {
+        r.insertNode(nodes[i]);
+      }
+    }
+    if (focusNode) {
+      const next = document.createRange();
+      next.selectNodeContents(focusNode);
+      if (collapseStart) next.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(next);
+    }
+    rememberSelection();
+    markProseDirty();
+  }
+
+  // Inline code & code block tools
+  $('.ww-insert-inline-code').onmousedown = e => e.preventDefault();
+  $('.ww-insert-inline-code').onclick = () => {
+    if (!editing) return;
+    restore();
+    const sel = window.getSelection();
+    if (!sel.rangeCount) return;
+    const anchorEl = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+    const existingCode = anchorEl?.closest?.('code');
+    if (existingCode && prose.contains(existingCode) && !existingCode.closest('pre')) {
+      const textNode = document.createTextNode(existingCode.textContent);
+      existingCode.replaceWith(textNode);
+      const r = document.createRange();
+      r.selectNodeContents(textNode);
+      r.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(r);
+      rememberSelection();
+      markProseDirty();
+      return;
+    }
+    const selected = sel.toString();
+    const code = document.createElement('code');
+    code.textContent = selected || '代码';
+    const space = document.createTextNode(' ');
+    const r = sel.getRangeAt(0);
+    r.deleteContents();
+    r.insertNode(space);
+    r.insertNode(code);
+    const next = document.createRange();
+    if (selected) {
+      next.setStart(space, 1);
+      next.collapse(true);
+    } else {
+      next.selectNodeContents(code);
+    }
+    sel.removeAllRanges();
+    sel.addRange(next);
+    rememberSelection();
+    markProseDirty();
+  };
+
+  $('.ww-insert-code-block').onmousedown = e => e.preventDefault();
+  $('.ww-insert-code-block').onclick = () => {
+    if (!editing) return;
+    restore();
+    const sel = window.getSelection();
+    const selected = sel?.toString() || '';
+    const pre = document.createElement('pre');
+    const code = document.createElement('code');
+    code.textContent = selected || '// 在此输入代码';
+    pre.append(code);
+    const after = document.createElement('p');
+    after.append(document.createElement('br'));
+    insertBlocksAtSelection([pre, after], code, false);
+  };
+
+  // Table insertion dialog & contextual row/column toolbar
+  const tableDialog = $('.ww-table-dialog');
+  const tableBar = $('.ww-table-bar');
+  let activeTableCell = null;
+  setupBackdropClose(tableDialog);
+  $('.ww-close-table').onclick = () => tableDialog.close();
+  $('.ww-cancel-table').onclick = () => tableDialog.close();
+
+  $('.ww-insert-table').onmousedown = e => e.preventDefault();
+  $('.ww-insert-table').onclick = () => {
+    if (!editing) return;
+    rememberSelection();
+    $('#ww-table-rows').value = '3';
+    $('#ww-table-cols').value = '3';
+    $('#ww-table-header').checked = true;
+    tableDialog.showModal();
+    $('#ww-table-rows').focus();
+  };
+
+  $('.ww-table-form').onsubmit = e => {
+    e.preventDefault();
+    const rows = Math.max(1, Math.min(20, parseInt($('#ww-table-rows').value, 10) || 3));
+    const cols = Math.max(1, Math.min(10, parseInt($('#ww-table-cols').value, 10) || 3));
+    const hasHeader = $('#ww-table-header').checked;
+    const table = document.createElement('table');
+    let firstCell = null;
+    if (hasHeader) {
+      const thead = document.createElement('thead');
+      const tr = document.createElement('tr');
+      for (let c = 0; c < cols; c++) {
+        const th = document.createElement('th');
+        th.textContent = '列 ' + (c + 1);
+        if (!firstCell) firstCell = th;
+        tr.append(th);
+      }
+      thead.append(tr);
+      table.append(thead);
+    }
+    const tbody = document.createElement('tbody');
+    const bodyRows = hasHeader ? Math.max(1, rows - 1) : rows;
+    for (let r = 0; r < bodyRows; r++) {
+      const tr = document.createElement('tr');
+      for (let c = 0; c < cols; c++) {
+        const td = document.createElement('td');
+        td.append(document.createElement('br'));
+        if (!firstCell) firstCell = td;
+        tr.append(td);
+      }
+      tbody.append(tr);
+    }
+    table.append(tbody);
+    const after = document.createElement('p');
+    after.append(document.createElement('br'));
+    tableDialog.close();
+    insertBlocksAtSelection([table, after], firstCell, !hasHeader);
+    syncTableBar();
+  };
+
+  function hideTableBar() {
+    if (tableBar) tableBar.hidden = true;
+    activeTableCell = null;
+  }
+
+  function syncTableBar() {
+    if (!tableBar || !editing) {
+      hideTableBar();
+      return;
+    }
+    const sel = window.getSelection();
+    if (!sel?.rangeCount) {
+      hideTableBar();
+      return;
+    }
+    const anchorEl = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+    const cell = anchorEl?.closest?.('td, th');
+    const table = cell?.closest?.('table');
+    if (!cell || !table || !prose.contains(table)) {
+      hideTableBar();
+      return;
+    }
+    activeTableCell = cell;
+    tableBar.hidden = false;
+    const tr = table.getBoundingClientRect();
+    const barRect = tableBar.getBoundingClientRect();
+    const x = Math.max(8, Math.min(tr.left, window.innerWidth - barRect.width - 8));
+    let y = tr.top - barRect.height - 8;
+    if (y < 8) y = Math.min(window.innerHeight - barRect.height - 8, tr.bottom + 8);
+    tableBar.style.left = x + 'px';
+    tableBar.style.top = y + 'px';
+  }
+
+  function focusTableCell(cell) {
+    if (!cell) return;
+    const sel = window.getSelection();
+    const r = document.createRange();
+    r.selectNodeContents(cell);
+    r.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(r);
+    rememberSelection();
+  }
+
+  function makeTableRow(colCount, cellTag = 'td') {
+    const tr = document.createElement('tr');
+    for (let i = 0; i < colCount; i++) {
+      const cell = document.createElement(cellTag);
+      cell.append(document.createElement('br'));
+      tr.append(cell);
+    }
+    return tr;
+  }
+
+  tableBar.addEventListener('mousedown', e => {
+    if (e.target.closest('button')) e.preventDefault();
+  });
+  tableBar.addEventListener('click', e => {
+    const btn = e.target.closest('[data-table-op]');
+    if (!btn || !activeTableCell || !prose.contains(activeTableCell)) return;
+    const op = btn.dataset.tableOp;
+    const cell = activeTableCell;
+    const tr = cell.closest('tr');
+    const table = cell.closest('table');
+    if (!tr || !table) return;
+    const colIdx = cell.cellIndex;
+    const colCount = tr.cells.length;
+    const inThead = tr.parentElement?.tagName === 'THEAD';
+
+    if (op === 'row-above' || op === 'row-below') {
+      if (inThead && op === 'row-below') {
+        let tbody = table.querySelector('tbody');
+        if (!tbody) {
+          tbody = document.createElement('tbody');
+          table.append(tbody);
+        }
+        const newRow = makeTableRow(colCount, 'td');
+        tbody.insertBefore(newRow, tbody.firstChild);
+        focusTableCell(newRow.cells[Math.min(colIdx, colCount - 1)]);
+      } else {
+        const newRow = makeTableRow(colCount, inThead ? 'th' : 'td');
+        tr.parentElement.insertBefore(newRow, op === 'row-above' ? tr : tr.nextSibling);
+        focusTableCell(newRow.cells[Math.min(colIdx, colCount - 1)]);
+      }
+    } else if (op === 'col-left' || op === 'col-right') {
+      const insertAt = op === 'col-left' ? colIdx : colIdx + 1;
+      for (const row of [...table.rows]) {
+        const tag = row.parentElement?.tagName === 'THEAD' ? 'th' : 'td';
+        const newCell = document.createElement(tag);
+        newCell.append(document.createElement('br'));
+        row.insertBefore(newCell, row.cells[insertAt] || null);
+      }
+      focusTableCell(tr.cells[insertAt] || tr.cells[tr.cells.length - 1]);
+    } else if (op === 'del-row') {
+      if (table.rows.length <= 1) {
+        table.remove();
+        hideTableBar();
+        prose.focus();
+      } else {
+        const allRows = [...table.rows];
+        const rowIdx = allRows.indexOf(tr);
+        const fallbackRow = allRows[rowIdx + 1] || allRows[rowIdx - 1];
+        tr.remove();
+        focusTableCell(fallbackRow?.cells[Math.min(colIdx, (fallbackRow?.cells.length || 1) - 1)]);
+      }
+    } else if (op === 'del-col') {
+      if (colCount <= 1) {
+        table.remove();
+        hideTableBar();
+        prose.focus();
+      } else {
+        for (const row of [...table.rows]) {
+          row.cells[colIdx]?.remove();
+        }
+        focusTableCell(tr.cells[Math.min(colIdx, tr.cells.length - 1)]);
+      }
+    } else if (op === 'del-table') {
+      table.remove();
+      hideTableBar();
+      prose.focus();
+    }
+    syncTableBar();
+    markProseDirty();
+  });
+
+  // [[ Wiki-link live autocomplete
+  const wikiLinkPopup = $('.ww-wikilink-popup');
+  let wikiLinkCtx = null;
+  let wikiLinkItems = [];
+  let wikiLinkSelected = 0;
+
+  function hideWikiLinkPopup() {
+    if (wikiLinkPopup) {
+      wikiLinkPopup.hidden = true;
+      wikiLinkPopup.replaceChildren();
+    }
+    wikiLinkCtx = null;
+    wikiLinkItems = [];
+    wikiLinkSelected = 0;
+  }
+
+  function createWikiLinkElement(title) {
+    const link = document.createElement('a');
+    link.href = '#';
+    link.textContent = title;
+    link.dataset.entry = title;
+    if (pages[world]?.[title]) {
+      link.dataset.entryId = pages[world][title].id;
+    } else {
+      link.classList.add('ww-missing-link');
+      link.title = '词条尚未创建，点击可立即新建';
+    }
+    return link;
+  }
+
+  function replaceRangeWithWikiLink(node, startOffset, endOffset, title) {
+    const r = document.createRange();
+    r.setStart(node, startOffset);
+    r.setEnd(node, endOffset);
+    r.deleteContents();
+    const link = createWikiLinkElement(title);
+    const space = document.createTextNode(' ');
+    r.insertNode(space);
+    r.insertNode(link);
+    const sel = window.getSelection();
+    const caret = document.createRange();
+    caret.setStart(space, 1);
+    caret.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(caret);
+    hideWikiLinkPopup();
+    decorateProseLinks();
+    rememberSelection();
+    markProseDirty();
+  }
+
+  function commitWikiLink(title) {
+    if (!wikiLinkCtx || !title) return;
+    const { node, startOffset, endOffset } = wikiLinkCtx;
+    if (!node.isConnected) {
+      hideWikiLinkPopup();
+      return;
+    }
+    const after = node.nodeValue.slice(endOffset);
+    let consumeRight = 0;
+    if (after.startsWith(']]')) consumeRight = 2;
+    else if (after.startsWith(']')) consumeRight = 1;
+    replaceRangeWithWikiLink(node, startOffset, endOffset + consumeRight, title);
+  }
+
+  function renderWikiLinkPopup(rect) {
+    wikiLinkPopup.replaceChildren();
+    if (!wikiLinkItems.length) {
+      wikiLinkPopup.append(element('div', 'ww-wikilink-empty', '输入词条名建立站内链接…'));
+    } else {
+      wikiLinkItems.forEach((item, idx) => {
+        const btn = element('button', 'ww-wikilink-item' + (idx === wikiLinkSelected ? ' is-selected' : ''));
+        btn.type = 'button';
+        btn.setAttribute('role', 'option');
+        btn.setAttribute('aria-selected', String(idx === wikiLinkSelected));
+        const label = item.kind === 'create' ? `＋ 引用待建词条「${item.title}」` : item.title;
+        btn.append(
+          element('span', '', label),
+          element('span', 'ww-wikilink-meta', item.kind === 'create' ? '红链' : item.category || '词条')
+        );
+        btn.onmousedown = e => {
+          e.preventDefault();
+          commitWikiLink(item.title);
+        };
+        btn.onmouseenter = () => {
+          wikiLinkSelected = idx;
+          wikiLinkPopup.querySelectorAll('.is-selected').forEach(el => el.classList.remove('is-selected'));
+          btn.classList.add('is-selected');
+        };
+        wikiLinkPopup.append(btn);
+      });
+    }
+    wikiLinkPopup.hidden = false;
+    const box = wikiLinkPopup.getBoundingClientRect();
+    const x = Math.max(8, Math.min(rect.left, window.innerWidth - box.width - 8));
+    let y = rect.bottom + 6;
+    if (y + box.height > window.innerHeight - 10) {
+      y = Math.max(8, rect.top - box.height - 6);
+    }
+    wikiLinkPopup.style.left = x + 'px';
+    wikiLinkPopup.style.top = y + 'px';
+  }
+
+  function detectWikiLinkContext() {
+    if (!editing) {
+      hideWikiLinkPopup();
+      return;
+    }
+    const sel = window.getSelection();
+    if (!sel?.rangeCount || !sel.isCollapsed) {
+      hideWikiLinkPopup();
+      return;
+    }
+    const node = sel.anchorNode;
+    if (!node || node.nodeType !== Node.TEXT_NODE || !prose.contains(node)) {
+      hideWikiLinkPopup();
+      return;
+    }
+    if (node.parentElement?.closest?.('pre, code, a')) {
+      hideWikiLinkPopup();
+      return;
+    }
+    const offset = sel.anchorOffset;
+    const before = node.nodeValue.slice(0, offset);
+
+    // Auto-convert completed [[词条名]] when closing brackets are typed.
+    const closedMatch = /\[\[([^\]\[\n]{1,100})\]\]$/.exec(before);
+    if (closedMatch) {
+      const targetName = closedMatch[1].trim();
+      if (safeName(targetName) && !/[:/]/.test(targetName)) {
+        replaceRangeWithWikiLink(node, closedMatch.index, offset, targetName);
+        return;
+      }
+    }
+
+    const openMatch = /\[\[([^\]\[\n]{0,60})$/.exec(before);
+    if (!openMatch) {
+      hideWikiLinkPopup();
+      return;
+    }
+    const query = openMatch[1];
+    const qNorm = WikiSearch.normalizeText(query.trim());
+    const all = entries();
+    const matched = all
+      .filter(e => !qNorm || WikiSearch.normalizeText(e.title).includes(qNorm))
+      .sort((a, b) => {
+        if (!qNorm) return a.title.localeCompare(b.title, 'zh-CN');
+        const an = WikiSearch.normalizeText(a.title);
+        const bn = WikiSearch.normalizeText(b.title);
+        const ap = an.startsWith(qNorm) ? 0 : 1;
+        const bp = bn.startsWith(qNorm) ? 0 : 1;
+        return ap - bp || an.localeCompare(bn, 'zh-CN');
+      })
+      .slice(0, 10)
+      .map(e => ({ kind: 'entry', title: e.title, category: e.category }));
+
+    const trimmed = query.trim();
+    if (trimmed && safeName(trimmed) && !/[:/]/.test(trimmed) && !Object.hasOwn(pages[world] || {}, trimmed)) {
+      matched.push({ kind: 'create', title: trimmed });
+    }
+
+    wikiLinkCtx = { node, startOffset: openMatch.index, endOffset: offset };
+    wikiLinkItems = matched;
+    if (wikiLinkSelected >= wikiLinkItems.length) wikiLinkSelected = 0;
+
+    const caretRange = document.createRange();
+    caretRange.setStart(node, Math.max(0, offset - 1));
+    caretRange.setEnd(node, offset);
+    let rect = caretRange.getBoundingClientRect();
+    if (!rect || (!rect.width && !rect.height)) {
+      rect = node.parentElement?.getBoundingClientRect() || prose.getBoundingClientRect();
+    }
+    renderWikiLinkPopup(rect);
+  }
+
+  // Image click-to-select & drag-to-resize overlay
+  const imgResizer = $('.ww-img-resizer');
+  const imgSizeLabel = $('.ww-img-resizer-size');
+  const imgHandle = $('.ww-img-resizer-handle');
+  const imgBar = $('.ww-img-resizer-bar');
+  let selectedImg = null;
+  let imgDrag = null;
+
+  function deselectImage() {
+    selectedImg = null;
+    imgDrag = null;
+    if (imgResizer) imgResizer.hidden = true;
+  }
+
+  function positionImgResizer() {
+    if (!imgResizer || !editing || !selectedImg || !selectedImg.isConnected || !prose.contains(selectedImg)) {
+      deselectImage();
+      return;
+    }
+    const r = selectedImg.getBoundingClientRect();
+    imgResizer.hidden = false;
+    imgResizer.style.left = r.left + 'px';
+    imgResizer.style.top = r.top + 'px';
+    imgResizer.style.width = r.width + 'px';
+    imgResizer.style.height = r.height + 'px';
+    const maxW = Math.max(1, prose.clientWidth - 40);
+    const pct = Math.min(100, Math.round((r.width / maxW) * 100));
+    imgSizeLabel.textContent = `${Math.round(r.width)}px · ${pct}%`;
+    if (imgBar) {
+      imgBar.style.top = r.top < 46 ? 'calc(100% + 6px)' : '-36px';
+    }
+  }
+
+  function selectImage(img) {
+    selectedImg = img;
+    positionImgResizer();
+  }
+
+  prose.addEventListener('click', e => {
+    if (!editing) return;
+    if (e.target.tagName === 'IMG' && prose.contains(e.target)) {
+      selectImage(e.target);
+    } else {
+      deselectImage();
+    }
+  });
+
+  if (imgHandle) {
+    imgHandle.addEventListener('pointerdown', e => {
+      if (!editing || !selectedImg) return;
+      e.preventDefault();
+      e.stopPropagation();
+      imgHandle.setPointerCapture(e.pointerId);
+      imgDrag = { startX: e.clientX, startW: selectedImg.getBoundingClientRect().width };
+    });
+    imgHandle.addEventListener('pointermove', e => {
+      if (!imgDrag || !selectedImg) return;
+      const maxW = Math.max(120, prose.clientWidth - 40);
+      const nextW = Math.max(80, Math.min(maxW, imgDrag.startW + (e.clientX - imgDrag.startX)));
+      selectedImg.style.width = Math.round(nextW) + 'px';
+      positionImgResizer();
+    });
+    const finishImgDrag = () => {
+      if (!imgDrag) return;
+      imgDrag = null;
+      markProseDirty();
+    };
+    imgHandle.addEventListener('pointerup', finishImgDrag);
+    imgHandle.addEventListener('pointercancel', finishImgDrag);
+  }
+
+  if (imgBar) {
+    imgBar.addEventListener('mousedown', e => {
+      if (e.target.closest('button')) e.preventDefault();
+    });
+    imgBar.addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if (!btn || !selectedImg || !prose.contains(selectedImg)) return;
+      if (btn.dataset.imgWidth) {
+        const w = btn.dataset.imgWidth;
+        if (w === 'auto') {
+          selectedImg.style.removeProperty('width');
+          if (!selectedImg.getAttribute('style')?.trim()) selectedImg.removeAttribute('style');
+        } else {
+          selectedImg.style.width = w;
+        }
+        positionImgResizer();
+        markProseDirty();
+      } else if (btn.dataset.imgAction === 'alt') {
+        const next = prompt('图片说明（alt 文本）', selectedImg.alt || '');
+        if (next !== null) {
+          selectedImg.alt = next.trim().slice(0, 200);
+          markProseDirty();
+        }
+      } else if (btn.dataset.imgAction === 'delete') {
+        selectedImg.remove();
+        deselectImage();
+        markProseDirty();
+      }
+    });
+  }
+
+  // Editor keyboard ergonomics: [[ autocomplete, <pre> Enter/Tab, table Tab navigation
+  prose.addEventListener('keydown', e => {
+    if (!editing || e.isComposing || e.keyCode === 229) return;
+
+    if (!wikiLinkPopup.hidden && wikiLinkItems.length) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        wikiLinkSelected = (wikiLinkSelected + 1) % wikiLinkItems.length;
+        wikiLinkPopup.querySelectorAll('.ww-wikilink-item').forEach((el, i) => {
+          el.classList.toggle('is-selected', i === wikiLinkSelected);
+          el.setAttribute('aria-selected', String(i === wikiLinkSelected));
+        });
+        wikiLinkPopup.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        wikiLinkSelected = (wikiLinkSelected - 1 + wikiLinkItems.length) % wikiLinkItems.length;
+        wikiLinkPopup.querySelectorAll('.ww-wikilink-item').forEach((el, i) => {
+          el.classList.toggle('is-selected', i === wikiLinkSelected);
+          el.setAttribute('aria-selected', String(i === wikiLinkSelected));
+        });
+        wikiLinkPopup.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        commitWikiLink(wikiLinkItems[wikiLinkSelected].title);
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        hideWikiLinkPopup();
+        return;
+      }
+    }
+
+    const sel = window.getSelection();
+    if (!sel?.rangeCount) return;
+    const anchorEl = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+
+    const pre = anchorEl?.closest?.('pre');
+    if (pre && prose.contains(pre)) {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        document.execCommand('insertText', false, '  ');
+        return;
+      }
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || e.shiftKey)) {
+        e.preventDefault();
+        const p = document.createElement('p');
+        p.append(document.createElement('br'));
+        pre.insertAdjacentElement('afterend', p);
+        const r = document.createRange();
+        r.setStart(p, 0);
+        r.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(r);
+        rememberSelection();
+        markProseDirty();
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.execCommand('insertText', false, '\n');
+        return;
+      }
+    }
+
+    const cell = anchorEl?.closest?.('td, th');
+    const table = cell?.closest?.('table');
+    if (cell && table && prose.contains(table) && e.key === 'Tab') {
+      e.preventDefault();
+      const cells = Array.from(table.querySelectorAll('th, td'));
+      const idx = cells.indexOf(cell);
+      if (e.shiftKey) {
+        if (idx > 0) focusTableCell(cells[idx - 1]);
+      } else if (idx >= 0 && idx < cells.length - 1) {
+        focusTableCell(cells[idx + 1]);
+      } else {
+        const tbody = table.querySelector('tbody') || table;
+        const newRow = makeTableRow(cell.closest('tr')?.cells.length || 1, 'td');
+        tbody.append(newRow);
+        focusTableCell(newRow.cells[0]);
+        syncTableBar();
+        markProseDirty();
+      }
+    }
+  });
 
   // Insert Link Dialog with Autocomplete
   const linkDialog = $('.ww-link-dialog');
@@ -730,7 +1488,13 @@
     const figure = element('figure', 'ww-info-picture');
     if (info.image) {
       const img = element('img');
-      img.src = info.image;
+      const normRef = normalizeAssetRef(info.image);
+      if (normRef) {
+        img.dataset.asset = normRef;
+        img.src = repository.resolveAssetDisplayUrl(normRef);
+      } else {
+        img.src = info.image;
+      }
       img.alt = info.caption || info.title || name;
       figure.append(img);
     } else if (info.illustration) {
@@ -749,6 +1513,7 @@
     }
     if (info.caption) figure.append(element('figcaption', '', info.caption));
     container.append(figure);
+    hydrateAssetImages(container);
 
     const fields = preview ? info.fields.slice(0, 5) : info.fields;
     if (fields.length) {
@@ -850,8 +1615,20 @@
   function renderDraftImage() {
     const img = $('.ww-info-image-preview');
     img.hidden = !infoDraft.image;
-    if (infoDraft.image) img.src = infoDraft.image;
-    else img.removeAttribute('src');
+    if (infoDraft.image) {
+      const normRef = normalizeAssetRef(infoDraft.image);
+      if (normRef) {
+        img.dataset.asset = normRef;
+        img.src = repository.resolveAssetDisplayUrl(normRef);
+      } else {
+        img.removeAttribute('data-asset');
+        img.src = infoDraft.image;
+      }
+      hydrateAssetImages(img.parentElement);
+    } else {
+      img.removeAttribute('data-asset');
+      img.removeAttribute('src');
+    }
     $('.ww-info-image-status span').textContent = infoDraft.image
       ? '已选择图片'
       : infoDraft.illustration
@@ -931,12 +1708,19 @@
       if (token !== imageReadId || !infoDraft) return;
       const image = new Image();
       image.onerror = failed;
-      image.onload = () => {
+      image.onload = async () => {
         if (token !== imageReadId || !infoDraft) return;
-        infoDraft.image = reader.result;
-        infoDraft.illustration = false;
-        $('.ww-save-info').disabled = false;
-        renderDraftImage();
+        try {
+          const assetRef = await repository.prepareAssetFromDataUrl(reader.result);
+          if (token !== imageReadId || !infoDraft) return;
+          infoDraft.image = assetRef;
+          infoDraft.illustration = false;
+          renderDraftImage();
+        } catch (err) {
+          error.textContent = err.message || '图片处理失败，请重试。';
+        } finally {
+          if (token === imageReadId) $('.ww-save-info').disabled = false;
+        }
       };
       image.src = reader.result;
     };
@@ -1013,9 +1797,30 @@
   root.addEventListener('focusout', e => {
     if (e.target.closest('a[data-entry]')) hideInfoPreview();
   });
-  window.addEventListener('scroll', hideInfoPreview, true);
-  window.addEventListener('resize', hideInfoPreview);
-  window.addEventListener('blur', hideInfoPreview);
+  window.addEventListener(
+    'scroll',
+    () => {
+      hideInfoPreview();
+      hideWikiLinkPopup();
+      if (editing) {
+        syncTableBar();
+        if (selectedImg) positionImgResizer();
+      }
+    },
+    true
+  );
+  window.addEventListener('resize', () => {
+    hideInfoPreview();
+    hideWikiLinkPopup();
+    if (editing) {
+      syncTableBar();
+      if (selectedImg) positionImgResizer();
+    }
+  });
+  window.addEventListener('blur', () => {
+    hideInfoPreview();
+    hideWikiLinkPopup();
+  });
 
   // Theme Dialog
   const themeDialog = $('.ww-theme-dialog');
@@ -1081,20 +1886,28 @@
   setupBackdropClose(searchDialog);
   $('.ww-close-export-btn').onclick = () => shareDialog.close();
 
-  // Global keyboard shortcuts
+  // Global keyboard shortcuts & overlay dismissal
+  root.addEventListener('pointerdown', e => {
+    if (!editing) return;
+    if (!e.target.closest('.ww-wikilink-popup')) hideWikiLinkPopup();
+    if (!e.target.closest('.ww-img-resizer, #ww-prose img')) deselectImage();
+  });
+
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       hideInfoPreview();
+      hideWikiLinkPopup();
+      deselectImage();
       if (root.classList.contains('is-drawer-open')) setDrawer(false);
     }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-      if (editing) {
+      if (editing || (isGitHubMode && dirty)) {
         e.preventDefault();
         clearTimeout(saveTimer);
         saveCurrent();
         persist();
-        $('.ww-save-status').textContent = '已保存 · 继续编辑中';
-        announce('正文已保存。');
+        if (editing) $('.ww-save-status').textContent = '已保存 · 继续编辑中';
+        announce(isGitHubMode ? '正在提交并发布到 GitHub…' : '正文已保存。');
       }
     }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {

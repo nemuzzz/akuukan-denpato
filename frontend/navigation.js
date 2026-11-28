@@ -19,6 +19,14 @@ const entries = () => Object.values(pages[world] || {});
 const entryById = id => entries().find(e => e.id === id) || null;
 const entryName = id => entryById(id)?.title;
 
+function isEntryEffectivelyDraft(entry, list = entries()) {
+  if (!entry) return false;
+  if (WikiDomain.normalizeVisibility(entry.visibility) === 'draft') return true;
+  return WikiDomain.ancestors(list, entry.id).some(
+    anc => WikiDomain.normalizeVisibility(anc.visibility) === 'draft'
+  );
+}
+
 function recordRecent(worldName, entryId) {
   if (!worldName || !entryId) return;
   const idx = recentEntries.findIndex(r => r.world === worldName && r.id === entryId);
@@ -185,12 +193,13 @@ function renderSubEntries() {
     const card = element('button', 'ww-sub-card');
     card.type = 'button';
     card.dataset.page = child.title;
+    const draftNote = isEntryEffectivelyDraft(child, all) ? ' · 草稿' : '';
     card.append(
       element('span', 'ww-sub-card-title', child.title),
       element(
         'span',
         'ww-sub-card-meta',
-        (child.category || '词条') + (grandCount ? ' · ' + grandCount + ' 个下级' : '')
+        (child.category || '词条') + draftNote + (grandCount ? ' · ' + grandCount + ' 个下级' : '')
       )
     );
     grid.append(card);
@@ -210,6 +219,10 @@ function renderEmpty() {
   $('.ww-sub-entries').hidden = true;
   $('.ww-toc').hidden = true;
   renderBreadcrumb();
+  syncVisibilityControls();
+  hideWikiLinkPopup();
+  hideTableBar();
+  deselectImage();
   mode(false);
   updateNavigation();
 }
@@ -290,7 +303,11 @@ function renderSidebarSearch(query) {
     const top = element('div', 'ww-search-card-top');
     const titleEl = element('span', 'ww-search-card-title');
     appendHighlighted(titleEl, item.entry.title, item.tokens);
-    top.append(titleEl, element('span', 'ww-search-card-badge', item.sourceLabel));
+    top.append(titleEl);
+    if (isEntryEffectivelyDraft(item.entry, Object.values(pages[item.world] || {}))) {
+      top.append(element('span', 'ww-tree-draft-pill', '草稿'));
+    }
+    top.append(element('span', 'ww-search-card-badge', item.sourceLabel));
     card.append(top);
 
     const subParts = [];
@@ -343,7 +360,10 @@ function updateNavigation() {
       row.draggable = !guest;
       row.style.setProperty('--depth', Math.min(depth, 8));
       const isCurrent = page === item.title;
+      const isOwnDraft = WikiDomain.normalizeVisibility(item.visibility) === 'draft';
+      const isEffDraft = isEntryEffectivelyDraft(item, all);
       row.classList.toggle('is-active', isCurrent);
+      row.classList.toggle('is-draft', isEffDraft);
 
       const children = WikiDomain.children(all, item.id);
       const isCollapsed = collapsedEntries.has(item.id);
@@ -364,6 +384,11 @@ function updateNavigation() {
       button.classList.toggle('is-active', isCurrent);
       if (isCurrent) button.setAttribute('aria-current', 'page');
       button.append(element('span', '', item.title));
+      if (isEffDraft) {
+        const draftPill = element('span', 'ww-tree-draft-pill', isOwnDraft ? '草稿' : '隐');
+        if (!isOwnDraft) draftPill.title = '上级词条为草稿，公开阅读站将同步隐藏';
+        button.append(draftPill);
+      }
 
       const actions = element('div', 'ww-row-actions');
       actions.hidden = guest;
@@ -611,6 +636,9 @@ function renderPalette() {
     if (paletteScope === 'all') {
       top.append(element('span', 'ww-search-tag is-world', item.world));
     }
+    if (isEntryEffectivelyDraft(item.entry, Object.values(pages[item.world] || {}))) {
+      top.append(element('span', 'ww-search-tag is-draft', '草稿'));
+    }
     if (item.entry.category) {
       top.append(element('span', 'ww-search-tag', item.entry.category));
     }
@@ -839,6 +867,7 @@ function openEntryDialog(id) {
   fillParentOptions($('#ww-move-parent'), id);
   $('#ww-move-parent').value = entry.parentId || '';
   fillMovePositions('keep');
+  $('#ww-entry-visibility').value = WikiDomain.normalizeVisibility(entry.visibility);
   $('.ww-entry-error').textContent = '';
 
   const descCount = WikiDomain.descendants(entries(), id).size;
@@ -910,11 +939,13 @@ $('.ww-entry-form').onsubmit = e => {
       syncRenamedLinks(world, entry.id, newTitle);
     }
     entry.category = newCategory.slice(0, 100);
+    entry.visibility = WikiDomain.normalizeVisibility($('#ww-entry-visibility').value);
     WikiDomain.move(all, entry.id, newParent, newIndex);
     if (newParent) collapsedEntries.delete(newParent);
     entryDialog.close();
     if (page === entry.title) openPage(entry.title, { skipPersist: true });
     else {
+      syncVisibilityControls();
       updateNavigation();
       renderBreadcrumb();
       renderSubEntries();

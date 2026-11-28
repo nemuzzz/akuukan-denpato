@@ -160,6 +160,49 @@ body {
   padding: 4px 10px;
   border-radius: 999px;
 }
+#world-wiki .ww-deploy-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--w-line);
+  background: var(--w-sidebar);
+  color: var(--w-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+#world-wiki .ww-deploy-status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+#world-wiki .ww-deploy-status[data-state="building"] {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+#world-wiki .ww-deploy-status[data-state="building"]::before {
+  animation: wwPulse 1.2s ease-in-out infinite;
+}
+#world-wiki .ww-deploy-status[data-state="ready"] {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+#world-wiki .ww-deploy-status[data-state="error"] {
+  background: var(--w-danger-soft);
+  border-color: #f3c5c5;
+  color: var(--w-danger);
+}
+@keyframes wwPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
 #world-wiki .ww-avatar {
   width: 30px;
   height: 30px;
@@ -499,6 +542,21 @@ body {
   font-size: 11px;
   font-weight: 500;
 }
+#world-wiki .ww-eyebrow .ww-draft-badge {
+  letter-spacing: 0;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  border-radius: 999px;
+  padding: 1px 9px;
+  font-size: 11px;
+  font-weight: 600;
+}
+#world-wiki .ww-toggle-visibility.is-draft {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #92400e;
+}
 #world-wiki h1.ww-title {
   font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 36px;
@@ -684,8 +742,37 @@ body {
   border: 1px solid var(--w-line);
   padding: 8px 10px;
   text-align: left;
+  min-width: 48px;
 }
 #world-wiki .ww-prose th { background: var(--w-sidebar); font-weight: 600; }
+#world-wiki .ww-prose pre {
+  position: relative;
+  margin: 18px 0;
+  padding: 14px 16px;
+  background: #f8fafc;
+  border: 1px solid var(--w-line);
+  border-radius: 8px;
+  overflow-x: auto;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+#world-wiki .ww-prose pre code {
+  display: block;
+  background: transparent;
+  padding: 0;
+  font-size: inherit;
+  white-space: pre;
+}
+#world-wiki .ww-prose pre[data-lang]::before {
+  content: attr(data-lang);
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  font-size: 11px;
+  color: var(--w-muted);
+  font-family: system-ui, sans-serif;
+}
 #world-wiki .ww-prose details,
 #world-wiki .ww-spoiler {
   background: var(--w-sidebar);
@@ -1301,6 +1388,12 @@ body {
   border-color: var(--w-line);
   background: var(--w-sidebar);
 }
+#world-wiki .ww-search-tag.is-draft {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #92400e;
+  font-weight: 500;
+}
 #world-wiki .ww-search-tag.is-source {
   margin-left: auto;
   background: var(--w-sidebar);
@@ -1436,7 +1529,138 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #world-wiki * { transition: none !important; }
+  #world-wiki * { transition: none !important; animation: none !important; }
+}
+
+/* Phase B Floating Editor Overlays ([[ Wiki-link Autocomplete, Table Toolbar, Image Resizer) */
+#world-wiki .ww-wikilink-popup {
+  position: fixed;
+  z-index: 35;
+  width: min(300px, calc(100vw - 24px));
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 5px;
+  background: #ffffff;
+  border: 1px solid var(--w-line);
+  border-radius: 10px;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
+  display: grid;
+  gap: 2px;
+}
+#world-wiki .ww-wikilink-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 7px;
+  padding: 6px 9px;
+  font-size: 13px;
+  color: var(--w-ink);
+}
+#world-wiki .ww-wikilink-item:hover,
+#world-wiki .ww-wikilink-item.is-selected {
+  background: var(--w-soft);
+  border-color: var(--w-line);
+  color: var(--w-accent);
+}
+#world-wiki .ww-wikilink-meta {
+  font-size: 11px;
+  color: var(--w-muted);
+  flex-shrink: 0;
+}
+#world-wiki .ww-wikilink-empty {
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--w-muted);
+}
+
+#world-wiki .ww-table-bar {
+  position: fixed;
+  z-index: 28;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+  max-width: calc(100vw - 20px);
+  padding: 4px 6px;
+  background: #ffffff;
+  border: 1px solid var(--w-line);
+  border-radius: 9px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+}
+#world-wiki .ww-table-op,
+#world-wiki .ww-img-resizer-bar button {
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 6px;
+  padding: 3px 7px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--w-ink);
+}
+#world-wiki .ww-table-op:hover,
+#world-wiki .ww-img-resizer-bar button:hover {
+  background: var(--w-soft);
+  color: var(--w-accent);
+}
+#world-wiki .ww-table-op.is-danger:hover,
+#world-wiki .ww-img-resizer-bar button.is-danger:hover {
+  background: var(--w-danger-soft);
+  color: var(--w-danger);
+}
+
+#world-wiki .ww-img-resizer {
+  position: fixed;
+  z-index: 27;
+  border: 2px solid var(--w-accent);
+  border-radius: 8px;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.65);
+}
+#world-wiki .ww-img-resizer-bar {
+  position: absolute;
+  top: -36px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: #ffffff;
+  border: 1px solid var(--w-line);
+  border-radius: 8px;
+  padding: 3px 5px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+  pointer-events: auto;
+  white-space: nowrap;
+}
+#world-wiki .ww-img-resizer-size {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #ffffff;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+}
+#world-wiki .ww-img-resizer-handle {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--w-accent);
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3);
+  cursor: nwse-resize;
+  pointer-events: auto;
+  touch-action: none;
 }
 
 /* Hierarchical entry tree navigation */
@@ -1527,6 +1751,21 @@ body {
 #world-wiki .ww-tree-row .ww-nav.is-active {
   color: var(--w-accent);
   font-weight: 600;
+}
+#world-wiki .ww-tree-row.is-draft .ww-nav {
+  color: var(--w-muted);
+}
+#world-wiki .ww-tree-draft-pill {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 10px;
+  line-height: 1.5;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  font-weight: 500;
 }
 #world-wiki .ww-match-badge {
   margin-left: auto;
@@ -1728,6 +1967,7 @@ body {
         <kbd>Ctrl K</kbd>
       </button>
       <span class="ww-demo">本地百科 · 自动保存</span>
+      <a class="ww-deploy-status" target="_blank" rel="noopener noreferrer" hidden></a>
       <button class="ww-button ww-primary ww-gh-publish" type="button" hidden>保存并发布</button>
       <a class="ww-button ww-gh-reader-link" href="../" hidden>公开阅读站</a>
       <button class="ww-button ww-gh-logout" type="button" hidden>退出授权</button>
@@ -1812,10 +2052,11 @@ body {
 
       <div class="ww-title-row">
         <div class="ww-title-meta">
-          <div class="ww-eyebrow">ENTRY ARCHIVE <span class="ww-category">角色档案</span></div>
+          <div class="ww-eyebrow">ENTRY ARCHIVE <span class="ww-category">角色档案</span> <span class="ww-draft-badge" hidden>草稿 · 仅编辑可见</span></div>
           <h1 class="ww-title">月见</h1>
         </div>
         <div class="ww-title-right">
+          <button class="ww-button ww-toggle-visibility" type="button" title="切换公开或草稿状态"><svg class="ww-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg><span>公开</span></button>
           <button class="ww-button ww-entry-settings" type="button" title="重命名、改标签、移动或删除词条"><svg class="ww-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h7M15 6h5M4 12h11M19 12h1M4 18h4M12 18h8"/><circle cx="13" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg><span>管理词条</span></button>
           <span class="ww-seal" aria-hidden="true">月</span>
         </div>
@@ -1854,6 +2095,9 @@ body {
         <span class="ww-tool-sep" aria-hidden="true"></span>
         <button class="ww-tool" data-command="insertUnorderedList" aria-label="无序列表" title="无序列表" type="button"><svg class="ww-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
         <button class="ww-tool" data-command="insertOrderedList" aria-label="有序列表" title="有序列表" type="button"><svg class="ww-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11"/><path d="M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg></button>
+        <button class="ww-tool ww-insert-inline-code" aria-label="行内代码" title="行内代码" type="button"><svg class="ww-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></button>
+        <button class="ww-tool ww-insert-code-block" aria-label="插入代码块" title="插入代码块" type="button"><svg class="ww-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
+        <button class="ww-tool ww-insert-table" aria-label="插入表格" title="插入表格" type="button"><svg class="ww-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/></svg></button>
         <button class="ww-tool ww-insert-spoiler" aria-label="插入折叠块" title="插入折叠设定块" type="button"><svg class="ww-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></svg></button>
         <button class="ww-tool ww-insert-hr" aria-label="插入分割线" title="插入分割线" type="button"><svg class="ww-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
         <span class="ww-tool-sep" aria-hidden="true"></span>
@@ -1914,6 +2158,13 @@ body {
         <label for="ww-parent">上级词条</label>
         <select id="ww-parent" class="ww-field"></select>
       </div>
+      <div class="ww-field-group ww-create-visibility">
+        <label for="ww-create-visibility">可见性</label>
+        <select id="ww-create-visibility" class="ww-field">
+          <option value="public">公开（发布到公开阅读站与默认分享）</option>
+          <option value="draft">草稿（仅编辑端可见，不公开发布）</option>
+        </select>
+      </div>
       <div class="ww-field-group ww-create-theme" hidden>
         <label for="ww-create-theme-preset">亚空间主题色</label>
         <div class="ww-create-theme-row">
@@ -1965,6 +2216,13 @@ body {
           <label for="ww-move-position">同级顺序</label>
           <select id="ww-move-position" class="ww-field"></select>
         </div>
+      </div>
+      <div class="ww-field-group">
+        <label for="ww-entry-visibility">可见性</label>
+        <select id="ww-entry-visibility" class="ww-field">
+          <option value="public">公开（在公开阅读站展示）</option>
+          <option value="draft">草稿（仅编辑端可见，含下级词条均不公开）</option>
+        </select>
       </div>
       <p class="ww-form-error ww-entry-error" role="alert"></p>
       <div class="ww-dialog-footer">
@@ -2102,7 +2360,11 @@ body {
         </select>
       </div>
       <p class="ww-share-summary"></p>
-      <p class="ww-muted">所选范围的全部内容（含折叠设定块）都会打包进文件。分享文件是导出时的静态副本，后续修改需重新导出。</p>
+      <label class="ww-check-row">
+        <input id="ww-share-include-drafts" type="checkbox">
+        <span>包含草稿词条（默认仅导出公开词条）</span>
+      </label>
+      <p class="ww-muted">所选范围的公开内容（含折叠设定块）都会打包进文件。分享文件是导出时的静态副本，后续修改需重新导出。</p>
       <p class="ww-share-export-status" role="status"></p>
       <div class="ww-dialog-footer">
         <button type="button" class="ww-button ww-close-export-btn">关闭</button>
@@ -2213,6 +2475,60 @@ body {
     </div>
   </dialog>
 
+  <!-- Insert Table Dialog -->
+  <dialog class="ww-dialog ww-table-dialog" aria-labelledby="ww-table-heading">
+    <form class="ww-dialog-form ww-table-form">
+      <header>
+        <h2 id="ww-table-heading">插入表格</h2>
+        <button class="ww-tool ww-close-table" type="button" aria-label="关闭"><svg class="ww-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </header>
+      <div class="ww-field-row-2">
+        <div class="ww-field-group">
+          <label for="ww-table-rows">行数</label>
+          <input id="ww-table-rows" class="ww-field" type="number" min="1" max="20" value="3" required>
+        </div>
+        <div class="ww-field-group">
+          <label for="ww-table-cols">列数</label>
+          <input id="ww-table-cols" class="ww-field" type="number" min="1" max="10" value="3" required>
+        </div>
+      </div>
+      <label class="ww-check-row">
+        <input id="ww-table-header" type="checkbox" checked>
+        <span>包含表头行</span>
+      </label>
+      <div class="ww-dialog-footer">
+        <button type="button" class="ww-button ww-cancel-table">取消</button>
+        <button class="ww-button ww-primary" type="submit">插入表格</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Floating Editor Overlays (outside #ww-prose for zero DOM pollution) -->
+  <div class="ww-wikilink-popup" role="listbox" aria-label="词条链接联想" hidden></div>
+  <div class="ww-table-bar" role="toolbar" aria-label="表格行列操作" hidden>
+    <button type="button" class="ww-table-op" data-table-op="row-above">+ 上行</button>
+    <button type="button" class="ww-table-op" data-table-op="row-below">+ 下行</button>
+    <button type="button" class="ww-table-op" data-table-op="col-left">+ 左列</button>
+    <button type="button" class="ww-table-op" data-table-op="col-right">+ 右列</button>
+    <span class="ww-tool-sep" aria-hidden="true"></span>
+    <button type="button" class="ww-table-op is-danger" data-table-op="del-row">删行</button>
+    <button type="button" class="ww-table-op is-danger" data-table-op="del-col">删列</button>
+    <button type="button" class="ww-table-op is-danger" data-table-op="del-table">删表</button>
+  </div>
+  <div class="ww-img-resizer" hidden>
+    <div class="ww-img-resizer-bar" role="toolbar" aria-label="图片尺寸调整">
+      <button type="button" data-img-width="25%">25%</button>
+      <button type="button" data-img-width="50%">50%</button>
+      <button type="button" data-img-width="75%">75%</button>
+      <button type="button" data-img-width="100%">100%</button>
+      <button type="button" data-img-width="auto">原始</button>
+      <button type="button" data-img-action="alt">说明</button>
+      <button type="button" class="is-danger" data-img-action="delete">删除</button>
+    </div>
+    <span class="ww-img-resizer-size"></span>
+    <div class="ww-img-resizer-handle" title="拖拽调整图片宽度" aria-label="拖拽调整图片宽度"></div>
+  </div>
+
   <div class="ww-link-preview" id="ww-link-preview" role="tooltip" hidden></div>
   <input type="file" class="ww-image-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
   <div class="ww-toast" role="status" aria-live="polite" hidden><span class="ww-announcement"></span></div>
@@ -2222,6 +2538,11 @@ body {
   const FORBIDDEN_NAMES = new Set(['__proto__', 'constructor', 'prototype']);
   const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
   const ID_RE = /^[A-Za-z0-9_-]{1,100}$/;
+  const VALID_VISIBILITY = new Set(['public', 'draft']);
+
+  function normalizeVisibility(value) {
+    return value === 'draft' ? 'draft' : 'public';
+  }
 
   function id() {
     if (globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function') {
@@ -2281,6 +2602,9 @@ body {
       if (!nameOK(entry.title) || names.has(entry.title)) throw Error('词条名称无效或重复。');
       if (!Number.isSafeInteger(entry.position) || entry.position < 0) throw Error('词条顺序无效。');
       if (entry.parentId !== null && !validId(entry.parentId)) throw Error('上级词条 ID 无效。');
+      if (entry.visibility !== undefined && !VALID_VISIBILITY.has(entry.visibility)) {
+        throw Error('词条可见性无效。');
+      }
       byId.set(entry.id, entry);
       names.add(entry.title);
     }
@@ -2416,11 +2740,28 @@ body {
     return removed;
   }
 
+  function filterPublicEntries(entries) {
+    assertTree(entries);
+    const hidden = new Set();
+    for (const entry of entries) {
+      if (normalizeVisibility(entry.visibility) === 'draft') {
+        hidden.add(entry.id);
+        for (const childId of descendants(entries, entry.id)) hidden.add(childId);
+      }
+    }
+    return entries.filter(e => !hidden.has(e.id));
+  }
+
   function migrate(raw) {
     if (!raw || typeof raw !== 'object') throw Error('请选择有效的百科备份。');
     if (raw.version === 2) {
       const data = structuredClone(raw);
       validate(data);
+      for (const w of data.worlds) {
+        for (const e of w.entries) {
+          e.visibility = normalizeVisibility(e.visibility);
+        }
+      }
       return data;
     }
     if (raw.version !== 1 || !raw.pages || typeof raw.pages !== 'object' || Array.isArray(raw.pages)) {
@@ -2445,6 +2786,7 @@ body {
             parentId: null,
             position: i,
             category,
+            visibility: normalizeVisibility(e.visibility),
             html: typeof e.html === 'string' ? e.html : '',
             info: e.info && typeof e.info === 'object' ? e.info : defaultInfo(title, category),
           };
@@ -2501,7 +2843,9 @@ body {
       worldThemes[w.name] = w.theme;
       pages[w.name] = Object.create(null);
       for (const e of w.entries) {
-        pages[w.name][e.title] = structuredClone(e);
+        const clone = structuredClone(e);
+        clone.visibility = normalizeVisibility(clone.visibility);
+        pages[w.name][e.title] = clone;
       }
     }
     const w = data.worlds.find(item => item.id === data.active?.worldId) || data.worlds[0];
@@ -2521,10 +2865,14 @@ body {
       id: view.worldIds[name],
       name,
       theme: view.worldThemes[name] || '#2563eb',
-      entries: Object.entries(entries).map(([title, record]) => ({
-        ...structuredClone(record),
-        title,
-      })),
+      entries: Object.entries(entries).map(([title, record]) => {
+        const copy = structuredClone(record);
+        if (copy.visibility === undefined) copy.visibility = 'public';
+        return {
+          ...copy,
+          title,
+        };
+      }),
     }));
     const data = {
       version: 2,
@@ -2542,6 +2890,8 @@ body {
     id,
     nameOK,
     validId,
+    normalizeVisibility,
+    filterPublicEntries,
     defaultInfo,
     assertTree,
     children,
@@ -3011,10 +3361,235 @@ body {
     return new TextDecoder('utf-8').decode(bytes);
   }
 
+  const SAFE_ASSET_PATH_RE = /^assets\/[0-9a-f]{64}\.(?:png|jpg|jpeg|webp|gif)$/;
+  const SAFE_DATA_IMAGE_RE = /^data:(image\/(?:png|jpeg|webp|gif));base64,([a-z0-9+/=\s]+)$/i;
+  const MIME_TO_EXT = {
+    'image/png': 'png',
+    'image/jpeg': 'jpg',
+    'image/webp': 'webp',
+    'image/gif': 'gif',
+  };
+  const EXT_TO_MIME = {
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    webp: 'image/webp',
+    gif: 'image/gif',
+  };
+
+  function normalizeAssetRef(src) {
+    const trimmed = String(src || '')
+      .trim()
+      .replace(/^(?:\.\.\/|\.\/|\/)+/, '');
+    return SAFE_ASSET_PATH_RE.test(trimmed) ? trimmed : '';
+  }
+
+  function parseDataImageUrl(dataUrl) {
+    const match = SAFE_DATA_IMAGE_RE.exec(String(dataUrl || '').trim());
+    if (!match) return null;
+    const mime = match[1].toLowerCase();
+    const ext = MIME_TO_EXT[mime];
+    if (!ext) return null;
+    const base64 = match[2].replace(/\s+/g, '');
+    if (!base64) return null;
+    let binary;
+    try {
+      binary = atob(base64);
+    } catch {
+      return null;
+    }
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return { mime, ext, base64, bytes };
+  }
+
+  const SHA256_K = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  ]);
+
+  function sha256Pure(bytes) {
+    const bitLen = bytes.length * 8;
+    const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+    const buf = new Uint8Array(paddedLen);
+    buf.set(bytes);
+    buf[bytes.length] = 0x80;
+    const view = new DataView(buf.buffer);
+    view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+    view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+    let h0 = 0x6a09e667;
+    let h1 = 0xbb67ae85;
+    let h2 = 0x3c6ef372;
+    let h3 = 0xa54ff53a;
+    let h4 = 0x510e527f;
+    let h5 = 0x9b05688c;
+    let h6 = 0x1f83d9ab;
+    let h7 = 0x5be0cd19;
+    const w = new Uint32Array(64);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+
+    for (let i = 0; i < paddedLen; i += 64) {
+      for (let t = 0; t < 16; t++) w[t] = view.getUint32(i + t * 4, false);
+      for (let t = 16; t < 64; t++) {
+        const s0 = rotr(w[t - 15], 7) ^ rotr(w[t - 15], 18) ^ (w[t - 15] >>> 3);
+        const s1 = rotr(w[t - 2], 17) ^ rotr(w[t - 2], 19) ^ (w[t - 2] >>> 10);
+        w[t] = (w[t - 16] + s0 + w[t - 7] + s1) >>> 0;
+      }
+      let a = h0;
+      let b = h1;
+      let c = h2;
+      let d = h3;
+      let e = h4;
+      let f = h5;
+      let g = h6;
+      let h = h7;
+      for (let t = 0; t < 64; t++) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = (e & f) ^ (~e & g);
+        const temp1 = (h + S1 + ch + SHA256_K[t] + w[t]) >>> 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const temp2 = (S0 + maj) >>> 0;
+        h = g;
+        g = f;
+        f = e;
+        e = (d + temp1) >>> 0;
+        d = c;
+        c = b;
+        b = a;
+        a = (temp1 + temp2) >>> 0;
+      }
+      h0 = (h0 + a) >>> 0;
+      h1 = (h1 + b) >>> 0;
+      h2 = (h2 + c) >>> 0;
+      h3 = (h3 + d) >>> 0;
+      h4 = (h4 + e) >>> 0;
+      h5 = (h5 + f) >>> 0;
+      h6 = (h6 + g) >>> 0;
+      h7 = (h7 + h) >>> 0;
+    }
+    return [h0, h1, h2, h3, h4, h5, h6, h7].map(n => n.toString(16).padStart(8, '0')).join('');
+  }
+
+  async function sha256Hex(bytes) {
+    if (globalThis.crypto?.subtle?.digest) {
+      try {
+        const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+        return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+      } catch {
+        // Fallback for non-secure contexts.
+      }
+    }
+    return sha256Pure(bytes);
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(reader.error || Error('图片读取失败。'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function collectDocumentAssetRefs(documentData) {
+    const refs = new Set();
+    const parser = typeof DOMParser === 'function' ? new DOMParser() : null;
+    for (const world of documentData?.worlds || []) {
+      for (const entry of world.entries || []) {
+        const infoImg = normalizeAssetRef(entry?.info?.image);
+        if (infoImg) refs.add(infoImg);
+        const html = entry?.html;
+        if (!html || !html.includes('assets/')) continue;
+        if (parser) {
+          const doc = parser.parseFromString(html, 'text/html');
+          for (const img of doc.body.querySelectorAll('img')) {
+            const ref = normalizeAssetRef(img.getAttribute('data-asset') || img.getAttribute('src'));
+            if (ref) refs.add(ref);
+          }
+        } else {
+          for (const m of html.matchAll(/assets\/[0-9a-f]{64}\.(?:png|jpg|jpeg|webp|gif)/g)) {
+            refs.add(m[0]);
+          }
+        }
+      }
+    }
+    return refs;
+  }
+
+  async function rewriteDocumentInlineImages(documentData, externalizer) {
+    const cloned = structuredClone(documentData);
+    const cache = new Map();
+    const convert = async dataUrl => {
+      if (cache.has(dataUrl)) return cache.get(dataUrl);
+      const ref = await externalizer(dataUrl);
+      cache.set(dataUrl, ref);
+      return ref;
+    };
+    const parser = typeof DOMParser === 'function' ? new DOMParser() : null;
+    for (const world of cloned.worlds || []) {
+      for (const entry of world.entries || []) {
+        if (entry?.info && typeof entry.info.image === 'string' && SAFE_DATA_IMAGE_RE.test(entry.info.image.trim())) {
+          entry.info.image = await convert(entry.info.image.trim());
+        }
+        if (typeof entry?.html === 'string' && (entry.html.includes('data:image/') || entry.html.includes('data-asset'))) {
+          if (parser) {
+            const doc = parser.parseFromString(entry.html, 'text/html');
+            let changed = false;
+            for (const img of doc.body.querySelectorAll('img')) {
+              const dataAsset = normalizeAssetRef(img.getAttribute('data-asset'));
+              if (dataAsset) {
+                img.setAttribute('src', dataAsset);
+                img.removeAttribute('data-asset');
+                changed = true;
+                continue;
+              }
+              const src = (img.getAttribute('src') || '').trim();
+              if (SAFE_DATA_IMAGE_RE.test(src)) {
+                img.setAttribute('src', await convert(src));
+                changed = true;
+              } else {
+                const norm = normalizeAssetRef(src);
+                if (norm && norm !== src) {
+                  img.setAttribute('src', norm);
+                  changed = true;
+                }
+              }
+            }
+            if (changed) entry.html = doc.body.innerHTML;
+          }
+        }
+      }
+    }
+    return cloned;
+  }
+
   class LocalRepository {
     label = '浏览器离线库';
+    supportsExternalAssets = false;
     revision = 0;
     db = null;
+
+    async prepareAssetFromDataUrl(dataUrl) {
+      return dataUrl;
+    }
+
+    resolveAssetDisplayUrl(ref) {
+      return ref;
+    }
+
+    async loadAssetDataUrl(ref) {
+      return ref;
+    }
 
     async open() {
       if (this.db) return this.db;
@@ -3105,7 +3680,46 @@ body {
 
   class HttpRepository {
     label = 'SQLite 数据库';
+    supportsExternalAssets = true;
     revision = 0;
+    assetCache = new Map();
+
+    async prepareAssetFromDataUrl(dataUrl) {
+      const clean = String(dataUrl || '').trim();
+      let response;
+      try {
+        response = await fetch('/api/assets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dataUrl: clean }),
+        });
+      } catch {
+        throw Error('无法连接本地服务上传图片。');
+      }
+      const result = await safeJson(response);
+      if (!response.ok || !result?.path) {
+        throw Error(result?.error || '图片资产保存失败（HTTP ' + response.status + '）。');
+      }
+      this.assetCache.set(result.path, clean);
+      return result.path;
+    }
+
+    resolveAssetDisplayUrl(ref) {
+      const norm = normalizeAssetRef(ref);
+      if (!norm) return ref;
+      return this.assetCache.get(norm) || '/' + norm;
+    }
+
+    async loadAssetDataUrl(ref) {
+      const norm = normalizeAssetRef(ref);
+      if (!norm) return ref;
+      if (this.assetCache.has(norm)) return this.assetCache.get(norm);
+      const response = await fetch('/' + norm, { cache: 'force-cache' });
+      if (!response.ok) throw Error('无法读取本地图片资产：' + norm);
+      const dataUrl = await blobToDataUrl(await response.blob());
+      this.assetCache.set(norm, dataUrl);
+      return dataUrl;
+    }
 
     async load() {
       let response;
@@ -3122,13 +3736,14 @@ body {
       return result.document;
     }
 
-    async save(document) {
+    async save(documentData) {
+      const prepared = await rewriteDocumentInlineImages(documentData, url => this.prepareAssetFromDataUrl(url));
       let response;
       try {
         response = await fetch('/api/library', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ revision: this.revision, document }),
+          body: JSON.stringify({ revision: this.revision, document: prepared }),
         });
       } catch {
         throw Error('无法连接本地服务，更改尚未写入数据库。请先导出备份或重启服务。');
@@ -3148,8 +3763,13 @@ body {
   class GitHubRepository {
     label = 'GitHub 仓库';
     requiresAuth = true;
+    supportsExternalAssets = true;
     sha = null;
     userLogin = '';
+    lastCommitSha = '';
+    assetCache = new Map();
+    pendingAssets = new Map();
+    uploadedAssets = new Set();
 
     constructor() {
       this.repo = this.detectRepo();
@@ -3160,6 +3780,71 @@ body {
       this.storageKey = 'ww-gh-token:' + (this.repo || 'default');
       this.stateKey = 'ww-gh-oauth-state:' + (this.repo || 'default');
       this.rememberKey = 'ww-gh-oauth-remember:' + (this.repo || 'default');
+    }
+
+    contentDirPrefix() {
+      const idx = this.filePath.lastIndexOf('/');
+      return idx === -1 ? '' : this.filePath.slice(0, idx + 1);
+    }
+
+    async prepareAssetFromDataUrl(dataUrl) {
+      const parsed = parseDataImageUrl(dataUrl);
+      if (!parsed) throw Error('图片格式无效，仅支持 PNG、JPEG、WebP 或 GIF。');
+      const digest = await sha256Hex(parsed.bytes);
+      const assetPath = `assets/${digest}.${parsed.ext}`;
+      const cleanUrl = String(dataUrl || '').trim();
+      this.assetCache.set(assetPath, cleanUrl);
+      if (!this.uploadedAssets.has(assetPath)) {
+        this.pendingAssets.set(assetPath, { base64: parsed.base64, mime: parsed.mime, dataUrl: cleanUrl });
+      }
+      return assetPath;
+    }
+
+    resolveAssetDisplayUrl(ref) {
+      const norm = normalizeAssetRef(ref);
+      if (!norm) return ref;
+      return this.assetCache.get(norm) || '../' + norm;
+    }
+
+    async loadAssetDataUrl(ref) {
+      const norm = normalizeAssetRef(ref);
+      if (!norm) return ref;
+      if (this.assetCache.has(norm)) return this.assetCache.get(norm);
+      try {
+        const localRes = await fetch('../' + norm, { cache: 'force-cache' });
+        if (localRes.ok) {
+          const dataUrl = await blobToDataUrl(await localRes.blob());
+          this.assetCache.set(norm, dataUrl);
+          return dataUrl;
+        }
+      } catch {
+        // Fall through to GitHub Contents API (covers newly pushed or draft-only assets).
+      }
+      const token = this.getToken();
+      if (!token || !this.repo) throw Error('无法读取远端图片资产：' + norm);
+      const repoPath = this.contentDirPrefix() + norm;
+      const res = await fetch(
+        `https://api.github.com/repos/${this.repo}/contents/${repoPath}?ref=${encodeURIComponent(this.branch)}`,
+        { headers: this.headers(token), cache: 'no-store' }
+      );
+      const data = await safeJson(res);
+      if (!res.ok || !data) throw Error('无法读取仓库图片资产：' + norm);
+      let b64 = data.content || '';
+      if (!b64 && data.sha) {
+        const blobRes = await fetch(
+          `https://api.github.com/repos/${this.repo}/git/blobs/${data.sha}`,
+          { headers: this.headers(token), cache: 'no-store' }
+        );
+        const blobData = await safeJson(blobRes);
+        if (!blobRes.ok || !blobData?.content) throw Error('无法读取大体积图片资产：' + norm);
+        b64 = blobData.content;
+      }
+      const ext = norm.split('.').pop().toLowerCase();
+      const mime = EXT_TO_MIME[ext] || 'image/png';
+      const dataUrl = `data:${mime};base64,${String(b64).replace(/\s+/g, '')}`;
+      this.assetCache.set(norm, dataUrl);
+      this.uploadedAssets.add(norm);
+      return dataUrl;
     }
 
     isOAuthConfigured() {
@@ -3282,6 +3967,9 @@ body {
       this.setToken('', false);
       this.userLogin = '';
       this.sha = null;
+      this.lastCommitSha = '';
+      this.pendingAssets.clear();
+      this.uploadedAssets.clear();
     }
 
     headers(token = this.getToken()) {
@@ -3376,31 +4064,18 @@ body {
       return rawText ? JSON.parse(rawText) : null;
     }
 
-    async save(document) {
-      const token = this.getToken();
-      if (!token) {
-        const err = Error('授权已过期，请重新登录 GitHub 后再保存。');
-        err.needsAuth = true;
-        throw err;
-      }
-      const body = {
-        message: 'chore(wiki): update content via subspace editor',
-        content: utf8ToBase64(JSON.stringify(document, null, 2)),
-        branch: this.branch,
-      };
-      if (this.sha) body.sha = this.sha;
-
+    async ghJson(url, options = {}) {
       let res;
       try {
-        res = await fetch(`https://api.github.com/repos/${this.repo}/contents/${this.filePath}`, {
-          method: 'PUT',
-          headers: { ...this.headers(token), 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
+        res = await fetch(url, {
+          ...options,
+          headers: { ...this.headers(this.getToken()), ...(options.headers || {}) },
+          cache: 'no-store',
         });
       } catch {
         throw Error('无法连接 GitHub，修改尚未保存。请先导出 JSON 备份。');
       }
-      const result = await safeJson(res);
+      const data = await safeJson(res);
       if (res.status === 401 || res.status === 403) {
         const err = Error('GitHub 写入权限不足或令牌已失效，请重新授权。');
         err.needsAuth = true;
@@ -3412,11 +4087,164 @@ body {
         throw err;
       }
       if (!res.ok) {
-        throw Error(result?.message || 'GitHub 保存失败（HTTP ' + res.status + '）。');
+        throw Error(data?.message || 'GitHub 操作失败（HTTP ' + res.status + '）。');
       }
+      return data;
+    }
+
+    async saveWithTree(prepared, newAssetPaths, jsonBase64) {
+      const refData = await this.ghJson(
+        `https://api.github.com/repos/${this.repo}/git/ref/heads/${encodeURIComponent(this.branch)}`
+      );
+      const headCommitSha = refData?.object?.sha;
+      if (!headCommitSha) throw Error('无法读取远端分支最新提交。');
+
+      const commitData = await this.ghJson(
+        `https://api.github.com/repos/${this.repo}/git/commits/${headCommitSha}`
+      );
+      const baseTreeSha = commitData?.tree?.sha;
+      if (!baseTreeSha) throw Error('无法读取远端仓库树结构。');
+
+      if (this.sha) {
+        const curRes = await fetch(
+          `https://api.github.com/repos/${this.repo}/contents/${this.filePath}?ref=${encodeURIComponent(headCommitSha)}`,
+          { headers: this.headers(this.getToken()), cache: 'no-store' }
+        );
+        if (curRes.ok) {
+          const curData = await safeJson(curRes);
+          if (curData?.sha && curData.sha !== this.sha) {
+            const err = Error('远端仓库已被其他提交更新。请先导出当前备份，再重新加载最新内容。');
+            err.conflict = true;
+            throw err;
+          }
+        }
+      }
+
+      const contentDir = this.contentDirPrefix();
+      const assetBlobs = await Promise.all(
+        newAssetPaths.map(async assetPath => {
+          const asset = this.pendingAssets.get(assetPath);
+          const blob = await this.ghJson(`https://api.github.com/repos/${this.repo}/git/blobs`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ content: asset.base64, encoding: 'base64' }),
+          });
+          return { path: contentDir + assetPath, mode: '100644', type: 'blob', sha: blob.sha };
+        })
+      );
+
+      const libBlob = await this.ghJson(`https://api.github.com/repos/${this.repo}/git/blobs`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: jsonBase64, encoding: 'base64' }),
+      });
+
+      const treeData = await this.ghJson(`https://api.github.com/repos/${this.repo}/git/trees`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          base_tree: baseTreeSha,
+          tree: [...assetBlobs, { path: this.filePath, mode: '100644', type: 'blob', sha: libBlob.sha }],
+        }),
+      });
+
+      const newCommit = await this.ghJson(`https://api.github.com/repos/${this.repo}/git/commits`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: 'chore(wiki): update content and image assets via subspace editor',
+          tree: treeData.sha,
+          parents: [headCommitSha],
+        }),
+      });
+
+      await this.ghJson(
+        `https://api.github.com/repos/${this.repo}/git/refs/heads/${encodeURIComponent(this.branch)}`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sha: newCommit.sha, force: false }),
+        }
+      );
+
+      this.sha = libBlob.sha;
+      this.lastCommitSha = newCommit.sha;
+      for (const assetPath of newAssetPaths) {
+        this.uploadedAssets.add(assetPath);
+        this.pendingAssets.delete(assetPath);
+      }
+      return { commitSha: newCommit.sha };
+    }
+
+    async save(documentData) {
+      const token = this.getToken();
+      if (!token) {
+        const err = Error('授权已过期，请重新登录 GitHub 后再保存。');
+        err.needsAuth = true;
+        throw err;
+      }
+      const prepared = await rewriteDocumentInlineImages(documentData, url => this.prepareAssetFromDataUrl(url));
+      const referenced = collectDocumentAssetRefs(prepared);
+      const newAssetPaths = [...referenced].filter(
+        p => this.pendingAssets.has(p) && !this.uploadedAssets.has(p)
+      );
+      const jsonBase64 = utf8ToBase64(JSON.stringify(prepared, null, 2));
+
+      if (newAssetPaths.length > 0) {
+        return await this.saveWithTree(prepared, newAssetPaths, jsonBase64);
+      }
+
+      const body = {
+        message: 'chore(wiki): update content via subspace editor',
+        content: jsonBase64,
+        branch: this.branch,
+      };
+      if (this.sha) body.sha = this.sha;
+
+      const result = await this.ghJson(`https://api.github.com/repos/${this.repo}/contents/${this.filePath}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
       if (result?.content?.sha) {
         this.sha = result.content.sha;
       }
+      this.lastCommitSha = result?.commit?.sha || '';
+      return { commitSha: this.lastCommitSha };
+    }
+
+    async getDeployRunStatus(commitSha = this.lastCommitSha) {
+      if (!this.repo) return { unavailable: true };
+      const url = `https://api.github.com/repos/${this.repo}/actions/runs?branch=${encodeURIComponent(this.branch)}&per_page=8`;
+      let res;
+      try {
+        const token = this.getToken();
+        res = await fetch(url, {
+          headers: token ? this.headers(token) : { Accept: 'application/vnd.github+json' },
+          cache: 'no-store',
+        });
+        if (res.status === 403 && token) {
+          // Public repos allow unauthenticated Actions status reads when PAT lacks Actions permission.
+          res = await fetch(url, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+        }
+      } catch {
+        return { found: false };
+      }
+      if (!res.ok) return { unavailable: true };
+      const data = await safeJson(res);
+      const runs = Array.isArray(data?.workflow_runs) ? data.workflow_runs : [];
+      const match =
+        (commitSha && runs.find(r => r.head_sha === commitSha)) ||
+        runs.find(r => String(r.name || '').includes('Deploy Subspace Wiki')) ||
+        null;
+      if (!match) return { found: false };
+      return {
+        found: true,
+        id: match.id,
+        status: match.status,
+        conclusion: match.conclusion,
+        htmlUrl: match.html_url || '',
+      };
     }
   }
 
@@ -3427,9 +4255,17 @@ body {
       if (mode === 'github') return new GitHubRepository();
       return new LocalRepository();
     },
+    assetHelpers: {
+      SAFE_ASSET_PATH_RE,
+      SAFE_DATA_IMAGE_RE,
+      normalizeAssetRef,
+      sha256Hex,
+      collectDocumentAssetRefs,
+      rewriteDocumentInlineImages,
+    },
   };
 })(globalThis);
-</script><script>const WIKI_SEED = {"version": 2, "worlds": [{"id": "1fa02071-6d03-4022-9f39-c20a1c7538c1", "name": "星海纪", "theme": "#2563eb", "entries": [{"id": "b7971dab-ec9c-4948-a1f0-a740729fce53", "title": "月见", "parentId": "a0b530b6-9439-42af-8ab7-c713d8d5b2eb", "position": 0, "category": "角色档案", "html": "\u003cp class=\"ww-intro\">\u003cstrong>月见\u003c/strong>，一位来自\u003ca href=\"#\" data-entry=\"回声群岛\">回声群岛\u003c/a>的星图绘制师。她以记录消失的星辰为使命，在群岛之间旅行，寻找长夜之前的天空。\u003c/p>\u003cblockquote>“如果星星也会迷路，就由我来记住它们回家的路。”\u003c/blockquote>\u003ch2 id=\"ww-overview\">人物概述\u003c/h2>\u003cp>她总是随身带着一本旧星图册，以及一枚无法指向北方的罗盘。对陌生人略显寡言，却会认真记住旅途中每一个人的名字。\u003c/p>\u003cp>月见相信，记忆不会真正消失；它们只是变成了某个尚未被找到的故事。\u003c/p>\u003ch2 id=\"ww-personality\">外貌与性格\u003c/h2>\u003cp>银白色长发，灰绿色眼睛，常穿带有星纹刺绣的深色斗篷。安静、敏锐，对未知事物抱有近乎固执的好奇心。\u003c/p>\u003ch3 id=\"ww-habits\">小小的习惯\u003c/h3>\u003cul>\u003cli>在每座岛屿拾取一块形状特别的石头。\u003c/li>\u003cli>喜欢雨后的空气，不擅长告别。\u003c/li>\u003c/ul>\u003ch2 id=\"ww-ability\">能力与设定\u003c/h2>\u003cp>\u003cstrong>星痕共鸣：\u003c/strong>触碰残留星光的物件时，能够感知其中的一段记忆。记忆越久远，所能看见的片段就越模糊。\u003c/p>\u003ch2 id=\"ww-relations\">人物关系\u003c/h2>\u003cp>\u003ca href=\"#\" data-entry=\"白榆\">白榆\u003c/a> · 旅途中的同行者，也是唯一看得懂她星图注释的人。\u003c/p>\u003cdetails class=\"ww-spoiler\">\u003csummary>故事经历 · 含未公开剧情\u003c/summary>\u003cp>此处演示折叠内容。真正的私密设定需要单独控制阅读权限，折叠本身不保密。\u003c/p>\u003c/details>", "info": {"title": "月见", "image": "", "caption": "", "illustration": true, "fields": [{"label": "姓名", "value": "月见"}, {"label": "别称", "value": "拾星的旅人"}, {"label": "种族", "value": "人类"}, {"label": "故乡", "value": "[[回声群岛]]"}, {"label": "所属", "value": "[[观星者协会]]"}, {"label": "状态", "value": "旅途中"}]}}, {"id": "fc27a3b5-8762-42e8-9018-08f1da97aff1", "title": "白榆", "parentId": "a0b530b6-9439-42af-8ab7-c713d8d5b2eb", "position": 1, "category": "角色档案", "html": "\u003cp>白榆是一名修复旧物的工匠，也是月见的同行者。\u003c/p>\u003ch2>人物概述\u003c/h2>\u003cp>他相信每件旧物都藏着一个尚未说完的故事。\u003c/p>\u003ch2>人物关系\u003c/h2>\u003cp>\u003ca href=\"#\" data-entry=\"月见\">月见\u003c/a> · 一起寻找失落的星图。\u003c/p>", "info": {"title": "白榆", "image": "", "caption": "", "illustration": false, "fields": [{"label": "姓名", "value": "白榆"}, {"label": "职业", "value": "旧物修复师"}, {"label": "同行者", "value": "[[月见]]"}, {"label": "特长", "value": "修复星图与古老仪器"}]}}, {"id": "a19a2526-54e6-419b-bfa3-978a45e27c46", "title": "回声群岛", "parentId": "24b91bed-369d-4f47-86ea-1adbd6152578", "position": 0, "category": "地理与地点", "html": "\u003cp>散落在星海边缘的岛屿，人们说每座岛都能听见不同年代的潮声。\u003c/p>\u003ch2>地理概况\u003c/h2>\u003cp>群岛由七座有人居住的岛屿和数十座无人岛组成。\u003c/p>\u003ch2>相关人物\u003c/h2>\u003cp>\u003ca href=\"#\" data-entry=\"月见\">月见\u003c/a>在这里长大。\u003c/p>", "info": {"title": "回声群岛", "image": "", "caption": "", "illustration": false, "fields": [{"label": "地点名称", "value": "回声群岛"}, {"label": "地理类型", "value": "岛屿群"}, {"label": "所在区域", "value": "星海边缘"}, {"label": "有人岛屿", "value": "七座"}, {"label": "相关人物", "value": "[[月见]]"}]}}, {"id": "fd21a4c7-c1e5-461d-a987-d18298de0884", "title": "序章", "parentId": null, "position": 0, "category": "词条", "html": "\u003cp>在这里记录序章的设定。\u003c/p>", "info": {"title": "序章", "image": "", "caption": "", "illustration": false, "fields": [{"label": "名称", "value": "序章"}, {"label": "类型", "value": "词条"}]}}, {"id": "a0b530b6-9439-42af-8ab7-c713d8d5b2eb", "title": "角色档案", "parentId": null, "position": 1, "category": "词条", "html": "\u003cp>在这里记录角色档案的设定。\u003c/p>", "info": {"title": "角色档案", "image": "", "caption": "", "illustration": false, "fields": [{"label": "名称", "value": "角色档案"}, {"label": "类型", "value": "词条"}]}}, {"id": "24b91bed-369d-4f47-86ea-1adbd6152578", "title": "地理与地点", "parentId": null, "position": 2, "category": "词条", "html": "\u003cp>在这里记录地理与地点的设定。\u003c/p>", "info": {"title": "地理与地点", "image": "", "caption": "", "illustration": false, "fields": [{"label": "名称", "value": "地理与地点"}, {"label": "类型", "value": "词条"}]}}, {"id": "c494e97b-b0c8-4445-93d3-2b9871e719d2", "title": "组织与势力", "parentId": null, "position": 3, "category": "词条", "html": "\u003cp>在这里记录组织与势力的设定。\u003c/p>", "info": {"title": "组织与势力", "image": "", "caption": "", "illustration": false, "fields": [{"label": "名称", "value": "组织与势力"}, {"label": "类型", "value": "词条"}]}}, {"id": "2845527c-08f7-4b7c-96ee-690ad006f3be", "title": "历史与年表", "parentId": null, "position": 4, "category": "词条", "html": "\u003cp>在这里记录历史与年表的设定。\u003c/p>", "info": {"title": "历史与年表", "image": "", "caption": "", "illustration": false, "fields": [{"label": "名称", "value": "历史与年表"}, {"label": "类型", "value": "词条"}]}}, {"id": "50fa1f94-ffa4-4ea6-8de0-26c794fc0237", "title": "观星者协会", "parentId": "c494e97b-b0c8-4445-93d3-2b9871e719d2", "position": 0, "category": "词条", "html": "\u003cp>在这里记录观星者协会的设定。\u003c/p>", "info": {"title": "观星者协会", "image": "", "caption": "", "illustration": false, "fields": [{"label": "名称", "value": "观星者协会"}, {"label": "类型", "value": "词条"}]}}, {"id": "758eb679-370d-4953-b044-b321201fa6fa", "title": "长夜之后", "parentId": "2845527c-08f7-4b7c-96ee-690ad006f3be", "position": 0, "category": "词条", "html": "\u003cp>在这里记录长夜之后的设定。\u003c/p>", "info": {"title": "长夜之后", "image": "", "caption": "", "illustration": false, "fields": [{"label": "名称", "value": "长夜之后"}, {"label": "类型", "value": "词条"}]}}]}, {"id": "08c1cce6-ae48-4315-b1d9-58a387d2a79a", "name": "雾中来信", "theme": "#64748b", "entries": [{"id": "ac5a7760-9681-4bdc-b8ca-676e9f3ecfdc", "title": "序章", "parentId": null, "position": 0, "category": "世界概览", "html": "\u003cp>一座永远被薄雾笼罩的城市，一封没有署名的来信。\u003c/p>\u003ch2>世界基调\u003c/h2>\u003cp>都市幻想、旧日记忆与缓慢揭开的谜团。\u003c/p>\u003ch2>创作起点\u003c/h2>\u003cp>在这里建立属于另一个世界的角色、地点与故事。\u003c/p>", "info": {"title": "序章", "image": "", "caption": "", "illustration": false, "fields": [{"label": "名称", "value": "序章"}, {"label": "类型", "value": "世界概览"}]}}]}], "active": {"worldId": "1fa02071-6d03-4022-9f39-c20a1c7538c1", "entryId": "b7971dab-ec9c-4948-a1f0-a740729fce53"}};
+</script><script>const WIKI_SEED = {"version": 2, "worlds": [{"id": "1fa02071-6d03-4022-9f39-c20a1c7538c1", "name": "星海纪", "theme": "#2563eb", "entries": [{"id": "b7971dab-ec9c-4948-a1f0-a740729fce53", "title": "月见", "parentId": "a0b530b6-9439-42af-8ab7-c713d8d5b2eb", "position": 0, "category": "角色档案", "html": "\u003cp class=\"ww-intro\">\u003cstrong>月见\u003c/strong>，一位来自\u003ca href=\"#\" data-entry=\"回声群岛\">回声群岛\u003c/a>的星图绘制师。她以记录消失的星辰为使命，在群岛之间旅行，寻找长夜之前的天空。\u003c/p>\u003cblockquote>“如果星星也会迷路，就由我来记住它们回家的路。”\u003c/blockquote>\u003ch2 id=\"ww-overview\">人物概述\u003c/h2>\u003cp>她总是随身带着一本旧星图册，以及一枚无法指向北方的罗盘。对陌生人略显寡言，却会认真记住旅途中每一个人的名字。\u003c/p>\u003cp>月见相信，记忆不会真正消失；它们只是变成了某个尚未被找到的故事。\u003c/p>\u003ch2 id=\"ww-personality\">外貌与性格\u003c/h2>\u003cp>银白色长发，灰绿色眼睛，常穿带有星纹刺绣的深色斗篷。安静、敏锐，对未知事物抱有近乎固执的好奇心。\u003c/p>\u003ch3 id=\"ww-habits\">小小的习惯\u003c/h3>\u003cul>\u003cli>在每座岛屿拾取一块形状特别的石头。\u003c/li>\u003cli>喜欢雨后的空气，不擅长告别。\u003c/li>\u003c/ul>\u003ch2 id=\"ww-ability\">能力与设定\u003c/h2>\u003cp>\u003cstrong>星痕共鸣：\u003c/strong>触碰残留星光的物件时，能够感知其中的一段记忆。记忆越久远，所能看见的片段就越模糊。\u003c/p>\u003ch2 id=\"ww-relations\">人物关系\u003c/h2>\u003cp>\u003ca href=\"#\" data-entry=\"白榆\">白榆\u003c/a> · 旅途中的同行者，也是唯一看得懂她星图注释的人。\u003c/p>\u003cdetails class=\"ww-spoiler\">\u003csummary>故事经历 · 含未公开剧情\u003c/summary>\u003cp>此处演示折叠内容。真正的私密设定需要单独控制阅读权限，折叠本身不保密。\u003c/p>\u003c/details>", "info": {"title": "月见", "image": "", "caption": "", "illustration": true, "fields": [{"label": "姓名", "value": "月见"}, {"label": "别称", "value": "拾星的旅人"}, {"label": "种族", "value": "人类"}, {"label": "故乡", "value": "[[回声群岛]]"}, {"label": "所属", "value": "[[观星者协会]]"}, {"label": "状态", "value": "旅途中"}]}, "visibility": "public"}, {"id": "fc27a3b5-8762-42e8-9018-08f1da97aff1", "title": "白榆", "parentId": "a0b530b6-9439-42af-8ab7-c713d8d5b2eb", "position": 1, "category": "角色档案", "html": "\u003cp>白榆是一名修复旧物的工匠，也是月见的同行者。\u003c/p>\u003ch2>人物概述\u003c/h2>\u003cp>他相信每件旧物都藏着一个尚未说完的故事。\u003c/p>\u003ch2>人物关系\u003c/h2>\u003cp>\u003ca href=\"#\" data-entry=\"月见\">月见\u003c/a> · 一起寻找失落的星图。\u003c/p>", "info": {"title": "白榆", "image": "", "caption": "", "illustration": false, "fields": [{"label": "姓名", "value": "白榆"}, {"label": "职业", "value": "旧物修复师"}, {"label": "同行者", "value": "[[月见]]"}, {"label": "特长", "value": "修复星图与古老仪器"}]}, "visibility": "public"}, {"id": "a19a2526-54e6-419b-bfa3-978a45e27c46", "title": "回声群岛", "parentId": "24b91bed-369d-4f47-86ea-1adbd6152578", "position": 0, "category": "地理与地点", "html": "\u003cp>散落在星海边缘的岛屿，人们说每座岛都能听见不同年代的潮声。\u003c/p>\u003ch2>地理概况\u003c/h2>\u003cp>群岛由七座有人居住的岛屿和数十座无人岛组成。\u003c/p>\u003ch2>相关人物\u003c/h2>\u003cp>\u003ca href=\"#\" data-entry=\"月见\">月见\u003c/a>在这里长大。\u003c/p>", "info": {"title": "回声群岛", "image": "", "caption": "", "illustration": false, "fields": [{"label": "地点名称", "value": "回声群岛"}, {"label": "地理类型", "value": "岛屿群"}, {"label": "所在区域", "value": "星海边缘"}, {"label": "有人岛屿", "value": "七座"}, {"label": "相关人物", "value": "[[月见]]"}]}, "visibility": "public"}, {"id": "fd21a4c7-c1e5-461d-a987-d18298de0884", "title": "序章", "parentId": null, "position": 0, "category": "词条", "html": "\u003cp>在这里记录序章的设定。\u003c/p>", "info": {"title": "序章", "image": "", "caption": "", "illustration": false, "fields": [{"label": "名称", "value": "序章"}, {"label": "类型", "value": "词条"}]}, "visibility": "public"}, {"id": "a0b530b6-9439-42af-8ab7-c713d8d5b2eb", "title": "角色档案", "parentId": null, "position": 1, "category": "词条", "html": "\u003cp>在这里记录角色档案的设定。\u003c/p>", "info": {"title": "角色档案", "image": "", "caption": "", "illustration": false, "fields": [{"label": "名称", "value": "角色档案"}, {"label": "类型", "value": "词条"}]}, "visibility": "public"}, {"id": "24b91bed-369d-4f47-86ea-1adbd6152578", "title": "地理与地点", "parentId": null, "position": 2, "category": "词条", "html": "\u003cp>在这里记录地理与地点的设定。\u003c/p>", "info": {"title": "地理与地点", "image": "", "caption": "", "illustration": false, "fields": [{"label": "名称", "value": "地理与地点"}, {"label": "类型", "value": "词条"}]}, "visibility": "public"}, {"id": "c494e97b-b0c8-4445-93d3-2b9871e719d2", "title": "组织与势力", "parentId": null, "position": 3, "category": "词条", "html": "\u003cp>在这里记录组织与势力的设定。\u003c/p>", "info": {"title": "组织与势力", "image": "", "caption": "", "illustration": false, "fields": [{"label": "名称", "value": "组织与势力"}, {"label": "类型", "value": "词条"}]}, "visibility": "public"}, {"id": "2845527c-08f7-4b7c-96ee-690ad006f3be", "title": "历史与年表", "parentId": null, "position": 4, "category": "词条", "html": "\u003cp>在这里记录历史与年表的设定。\u003c/p>", "info": {"title": "历史与年表", "image": "", "caption": "", "illustration": false, "fields": [{"label": "名称", "value": "历史与年表"}, {"label": "类型", "value": "词条"}]}, "visibility": "public"}, {"id": "50fa1f94-ffa4-4ea6-8de0-26c794fc0237", "title": "观星者协会", "parentId": "c494e97b-b0c8-4445-93d3-2b9871e719d2", "position": 0, "category": "词条", "html": "\u003cp>在这里记录观星者协会的设定。\u003c/p>", "info": {"title": "观星者协会", "image": "", "caption": "", "illustration": false, "fields": [{"label": "名称", "value": "观星者协会"}, {"label": "类型", "value": "词条"}]}, "visibility": "public"}, {"id": "758eb679-370d-4953-b044-b321201fa6fa", "title": "长夜之后", "parentId": "2845527c-08f7-4b7c-96ee-690ad006f3be", "position": 0, "category": "词条", "html": "\u003cp>在这里记录长夜之后的设定。\u003c/p>", "info": {"title": "长夜之后", "image": "", "caption": "", "illustration": false, "fields": [{"label": "名称", "value": "长夜之后"}, {"label": "类型", "value": "词条"}]}, "visibility": "public"}]}, {"id": "08c1cce6-ae48-4315-b1d9-58a387d2a79a", "name": "雾中来信", "theme": "#64748b", "entries": [{"id": "ac5a7760-9681-4bdc-b8ca-676e9f3ecfdc", "title": "序章", "parentId": null, "position": 0, "category": "世界概览", "html": "\u003cp>一座永远被薄雾笼罩的城市，一封没有署名的来信。\u003c/p>\u003ch2>世界基调\u003c/h2>\u003cp>都市幻想、旧日记忆与缓慢揭开的谜团。\u003c/p>\u003ch2>创作起点\u003c/h2>\u003cp>在这里建立属于另一个世界的角色、地点与故事。\u003c/p>", "info": {"title": "序章", "image": "", "caption": "", "illustration": false, "fields": [{"label": "名称", "value": "序章"}, {"label": "类型", "value": "世界概览"}]}, "visibility": "public"}]}], "active": {"worldId": "1fa02071-6d03-4022-9f39-c20a1c7538c1", "entryId": "b7971dab-ec9c-4948-a1f0-a740729fce53"}};
 (() => {
   const root = document.getElementById('world-wiki');
   const $ = s => root.querySelector(s);
@@ -3612,6 +4448,8 @@ if (authDialog) {
 if ($('.ww-gh-logout')) {
   $('.ww-gh-logout').onclick = () => {
     if (dirty && !confirm('还有未发布到 GitHub 的更改，确定退出授权吗？')) return;
+    stopDeployStatusPolling();
+    setDeployStatus('');
     repository.logout();
     storageReady = false;
     dirty = false;
@@ -3624,22 +4462,91 @@ if ($('.ww-gh-logout')) {
 if ($('.ww-gh-publish')) {
   $('.ww-gh-publish').onclick = async () => {
     if (await persist()) {
-      announce('已提交到 GitHub，公开阅读站将在约 20 秒内自动更新。');
+      announce('已提交到 GitHub，正在自动构建公开阅读站…');
     }
   };
 }
 
+const { normalizeAssetRef } = WikiRepositories.assetHelpers;
 const safeName = WikiDomain.nameOK;
 const ALLOWED_HTML_TAGS = new Set([
   'P', 'DIV', 'SPAN', 'BR', 'H2', 'H3', 'H4', 'STRONG', 'B', 'EM', 'I', 'S', 'STRIKE', 'U',
   'UL', 'OL', 'LI', 'BLOCKQUOTE', 'A', 'IMG', 'DETAILS', 'SUMMARY', 'FONT',
-  'TABLE', 'THEAD', 'TBODY', 'TR', 'TD', 'TH', 'HR', 'SUP', 'SUB',
+  'TABLE', 'THEAD', 'TBODY', 'TR', 'TD', 'TH', 'HR', 'SUP', 'SUB', 'PRE', 'CODE',
 ]);
 const SAFE_STYLE_PROPS = new Set([
   'color', 'background-color', 'font-size', 'font-weight', 'font-style', 'text-decoration', 'text-align',
 ]);
-const SAFE_CLASSES = new Set(['ww-spoiler', 'ww-intro']);
+const WIDTH_STYLE_TAGS = new Set(['IMG', 'TABLE', 'TD', 'TH']);
+const SAFE_WIDTH_RE = /^\d{1,4}(?:\.\d+)?(?:px|%)$/;
+const SAFE_LANG_RE = /^[A-Za-z0-9_+#.-]{1,24}$/;
+const SAFE_CLASSES = new Set(['ww-spoiler', 'ww-intro', 'ww-code-block']);
 const SAFE_DATA_IMAGE_RE = /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=\s]+$/i;
+
+let deployPollTimer = 0;
+let deployPollToken = 0;
+
+function stopDeployStatusPolling() {
+  clearTimeout(deployPollTimer);
+  deployPollTimer = 0;
+  deployPollToken++;
+}
+
+function setDeployStatus(text, state = '', href = '') {
+  const el = $('.ww-deploy-status');
+  if (!el) return;
+  el.hidden = !text;
+  el.textContent = text;
+  if (state) el.dataset.state = state;
+  else delete el.dataset.state;
+  if (href) el.href = href;
+  else el.removeAttribute('href');
+}
+
+function startDeployStatusPolling(commitSha) {
+  if (!isGitHubMode || typeof repository.getDeployRunStatus !== 'function') return;
+  stopDeployStatusPolling();
+  const token = deployPollToken;
+  let attempts = 0;
+  setDeployStatus('正在触发公开站构建…', 'building');
+
+  async function poll() {
+    if (token !== deployPollToken || !repository.userLogin) return;
+    attempts++;
+    const status = await repository.getDeployRunStatus(commitSha);
+    if (token !== deployPollToken || !repository.userLogin) return;
+    if (status?.unavailable) {
+      setDeployStatus('已提交 GitHub（约 20 秒上线）', 'ready', '../');
+      return;
+    }
+    if (!status?.found) {
+      if (attempts >= 45) {
+        setDeployStatus('已提交 GitHub · 查看阅读站 ↗', 'ready', '../');
+        return;
+      }
+      if (attempts >= 4) {
+        setDeployStatus('等待 GitHub Actions 构建…', 'building');
+      }
+      deployPollTimer = setTimeout(poll, 4000);
+      return;
+    }
+    if (status.status === 'completed') {
+      if (status.conclusion === 'success') {
+        setDeployStatus('公开站已上线 · 查看 ↗', 'ready', '../');
+        announce('公开阅读站已构建上线！');
+      } else {
+        setDeployStatus('构建失败 · 查看日志 ↗', 'error', status.htmlUrl || '../');
+        announce('公开阅读站构建失败，请点击顶部状态查看日志。', true);
+      }
+      return;
+    }
+    setDeployStatus('正在构建公开站…', 'building', status.htmlUrl || '');
+    if (attempts >= 45) return;
+    deployPollTimer = setTimeout(poll, 4000);
+  }
+
+  deployPollTimer = setTimeout(poll, 2500);
+}
 
 function cleanHTML(html) {
   const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
@@ -3648,13 +4555,16 @@ function cleanHTML(html) {
       el.remove();
       continue;
     }
+    const presetAsset = el.tagName === 'IMG' ? normalizeAssetRef(el.getAttribute('data-asset')) : '';
     for (const attr of [...el.attributes]) {
       const name = attr.name.toLowerCase();
       const value = attr.value;
       if (name === 'style') {
         for (const property of [...el.style]) {
-          const propVal = el.style.getPropertyValue(property);
-          if (!SAFE_STYLE_PROPS.has(property) || /url\(|expression\(|@import/i.test(propVal)) {
+          const propVal = el.style.getPropertyValue(property).trim();
+          const allowWidth =
+            property === 'width' && WIDTH_STYLE_TAGS.has(el.tagName) && SAFE_WIDTH_RE.test(propVal);
+          if ((!SAFE_STYLE_PROPS.has(property) && !allowWidth) || /url\(|expression\(|@import/i.test(propVal)) {
             el.style.removeProperty(property);
           }
         }
@@ -3665,13 +4575,23 @@ function cleanHTML(html) {
         else el.removeAttribute('class');
       } else if (name === 'href' && el.tagName === 'A' && /^(https?:\/\/|#)/i.test(value.trim())) {
         el.setAttribute('href', value.trim());
-      } else if (name === 'src' && el.tagName === 'IMG' && SAFE_DATA_IMAGE_RE.test(value.trim())) {
-        el.setAttribute('src', value.trim());
+      } else if (name === 'src' && el.tagName === 'IMG') {
+        if (presetAsset) {
+          el.setAttribute('src', presetAsset);
+        } else {
+          const trimmed = value.trim();
+          const normAsset = normalizeAssetRef(trimmed);
+          if (SAFE_DATA_IMAGE_RE.test(trimmed)) el.setAttribute('src', trimmed);
+          else if (normAsset) el.setAttribute('src', normAsset);
+          else el.removeAttribute('src');
+        }
       } else if (
         (name === 'data-entry' && el.tagName === 'A' && safeName(value)) ||
         (name === 'data-entry-id' && el.tagName === 'A' && WikiDomain.validId(value))
       ) {
         // Keep safe internal entry references.
+      } else if (name === 'data-lang' && el.tagName === 'PRE' && SAFE_LANG_RE.test(value.trim())) {
+        el.setAttribute('data-lang', value.trim());
       } else if (
         ['alt', 'title'].includes(name) ||
         (el.tagName === 'FONT' && ['color', 'size', 'face'].includes(name)) ||
@@ -3682,9 +4602,12 @@ function cleanHTML(html) {
         el.removeAttribute(attr.name);
       }
     }
-    if (el.tagName === 'IMG' && !el.getAttribute('src')) {
-      el.remove();
-      continue;
+    if (el.tagName === 'IMG') {
+      if (presetAsset) el.setAttribute('src', presetAsset);
+      if (!el.getAttribute('src')) {
+        el.remove();
+        continue;
+      }
     }
     if (el.tagName === 'A' && !el.hasAttribute('data-entry') && !el.hasAttribute('data-entry-id')) {
       if (el.hasAttribute('href')) {
@@ -3694,6 +4617,78 @@ function cleanHTML(html) {
     }
   }
   return doc.body.innerHTML;
+}
+
+function hydrateAssetImages(container) {
+  if (!container) return;
+  for (const img of container.querySelectorAll('img')) {
+    const assetRef = normalizeAssetRef(img.getAttribute('data-asset') || img.getAttribute('src'));
+    if (!assetRef) continue;
+    img.dataset.asset = assetRef;
+    const displayUrl = repository.resolveAssetDisplayUrl(assetRef);
+    if (img.getAttribute('src') !== displayUrl) {
+      img.src = displayUrl;
+    }
+    if (!img.dataset.assetFallbackBound) {
+      img.dataset.assetFallbackBound = '1';
+      img.addEventListener(
+        'error',
+        async () => {
+          try {
+            const dataUrl = await repository.loadAssetDataUrl(assetRef);
+            if (dataUrl && img.isConnected) img.src = dataUrl;
+          } catch {
+            // Keep broken image indicator if asset is missing remotely.
+          }
+        },
+        { once: true }
+      );
+    }
+  }
+}
+
+async function inlineAssetUrl(raw) {
+  const ref = normalizeAssetRef(raw);
+  if (!ref) return raw;
+  return await repository.loadAssetDataUrl(ref);
+}
+
+async function inlineHtmlImages(html) {
+  const str = String(html || '');
+  if (!str.includes('assets/')) return str;
+  const doc = new DOMParser().parseFromString(str, 'text/html');
+  let changed = false;
+  for (const img of doc.body.querySelectorAll('img')) {
+    const ref = normalizeAssetRef(img.getAttribute('data-asset') || img.getAttribute('src'));
+    if (!ref) continue;
+    img.setAttribute('src', await inlineAssetUrl(ref));
+    img.removeAttribute('data-asset');
+    img.removeAttribute('data-asset-fallback-bound');
+    changed = true;
+  }
+  return changed ? doc.body.innerHTML : str;
+}
+
+async function inlineAssetsInDocument(doc) {
+  const cloned = structuredClone(doc);
+  for (const w of cloned.worlds || []) {
+    for (const e of w.entries || []) {
+      if (e.info?.image) e.info.image = await inlineAssetUrl(e.info.image);
+      if (e.html) e.html = await inlineHtmlImages(e.html);
+    }
+  }
+  return cloned;
+}
+
+async function inlineAssetsInView(view) {
+  const cloned = structuredClone(view);
+  for (const worldPages of Object.values(cloned.pages || {})) {
+    for (const rec of Object.values(worldPages || {})) {
+      if (rec.info?.image) rec.info.image = await inlineAssetUrl(rec.info.image);
+      if (rec.html) rec.html = await inlineHtmlImages(rec.html);
+    }
+  }
+  return cloned;
 }
 
 function snapshot() {
@@ -3720,11 +4715,14 @@ function persist() {
   writeChain = writeChain.catch(() => false).then(async () => {
     if (conflicted) return false;
     try {
-      await repository.save(data);
+      const saveResult = await repository.save(data);
       if (change === changeNumber) {
         dirty = false;
         hideConflictBanner();
         storageStatus('已保存到' + repository.label, 'ok');
+        if (isGitHubMode) {
+          startDeployStatusPolling(saveResult?.commitSha || repository.lastCommitSha);
+        }
       }
       return true;
     } catch (error) {
@@ -3747,6 +4745,7 @@ function validateSnapshot(raw) {
   const data = WikiDomain.migrate(raw);
   for (const w of data.worlds) {
     for (const e of w.entries) {
+      e.visibility = WikiDomain.normalizeVisibility(e.visibility);
       e.html = cleanHTML(e.html);
       e.info ??= WikiDomain.defaultInfo(e.title, e.category);
       const info = e.info;
@@ -3765,10 +4764,8 @@ function validateSnapshot(raw) {
       ) {
         throw Error('资讯卡格式不正确。');
       }
-      info.image =
-        typeof info.image === 'string' && SAFE_DATA_IMAGE_RE.test(info.image.trim())
-          ? info.image.trim()
-          : '';
+      const rawImg = typeof info.image === 'string' ? info.image.trim() : '';
+      info.image = SAFE_DATA_IMAGE_RE.test(rawImg) ? rawImg : normalizeAssetRef(rawImg);
       info.caption = String(info.caption || '').slice(0, 200);
       info.illustration = !!info.illustration;
     }
@@ -3809,9 +4806,10 @@ function restoreSnapshot(data) {
   }
 }
 
-function downloadBackup() {
+async function downloadBackup() {
   try {
-    const blob = new Blob([JSON.stringify(snapshot(), null, 2)], { type: 'application/json' });
+    const fullDoc = await inlineAssetsInDocument(snapshot());
+    const blob = new Blob([JSON.stringify(fullDoc, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -3826,7 +4824,7 @@ function downloadBackup() {
 
 // Pure HTML export: all content is rendered into the file, including a no-script fallback.
 function buildShareHTML(data, options = {}) {
-  const css = ":root {\n  font-family: system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif;\n  color: #172033;\n  background: #f5f7fb;\n  color-scheme: light;\n  line-height: 1.75;\n}\n* { box-sizing: border-box; }\nbody { margin: 0; }\na { color: var(--accent, #2563eb); text-underline-offset: 3px; }\nbutton, input { font: inherit; }\nbutton, a, input, summary { -webkit-tap-highlight-color: transparent; }\nbutton, summary { cursor: pointer; }\n:focus-visible { outline: 3px solid #93b4fd; outline-offset: 3px; }\n[hidden] { display: none !important; }\n\n.top {\n  padding: 20px max(20px, calc((100vw - 1320px) / 2));\n  background: #fff;\n  border-bottom: 1px solid #dfe5ee;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 20px;\n}\n.brand { text-decoration: none; font-size: 21px; font-weight: 700; color: #172033; }\n.brand small { display: block; font-size: 12px; font-weight: 400; color: #667085; }\n.badge { font-size: 12px; color: #667085; white-space: nowrap; }\n\n.layout {\n  max-width: 1320px;\n  margin: auto;\n  display: grid;\n  grid-template-columns: 256px minmax(0, 1fr);\n  gap: 28px;\n  padding: 28px 20px;\n}\n.navigation {\n  position: sticky;\n  top: 16px;\n  align-self: start;\n  border: 1px solid #dfe5ee;\n  background: #fff;\n  border-radius: 12px;\n  overflow: hidden;\n}\n.navigation > summary { padding: 14px 16px; font-weight: 600; }\n.nav-content { padding: 0 14px 14px; max-height: 75vh; overflow: auto; }\n.search {\n  display: block;\n  width: 100%;\n  padding: 9px 12px;\n  border: 1px solid #ccd5e3;\n  border-radius: 8px;\n  margin: 4px 0 14px;\n  font-size: 14px;\n}\n.group h2 {\n  font-size: 12px;\n  color: #667085;\n  margin: 16px 7px 6px;\n  overflow-wrap: anywhere;\n}\n.entry-link {\n  display: block;\n  padding: 7px 10px 7px calc(10px + var(--depth, 0) * 14px);\n  text-decoration: none;\n  border-radius: 6px;\n  color: #344054;\n  font-size: 14px;\n  overflow-wrap: anywhere;\n  position: relative;\n}\n.entry-link:hover, .entry-link[aria-current=page] {\n  background: #edf3ff;\n  color: #2354ac;\n  font-weight: 600;\n}\n.entry-link mark {\n  background: #fde68a;\n  color: inherit;\n  padding: 0 2px;\n  border-radius: 3px;\n}\n.entry-snippet {\n  display: block;\n  margin-top: 3px;\n  font-size: 11.5px;\n  font-weight: 400;\n  line-height: 1.45;\n  color: #667085;\n  overflow-wrap: anywhere;\n}\n.search-status {\n  font-size: 11.5px;\n  color: #667085;\n  margin: -8px 2px 10px;\n}\n.empty { font-size: 13px; color: #667085; }\n\n.reading { min-width: 0; }\n.entry {\n  background: #fff;\n  padding: 32px;\n  border: 1px solid #dfe5ee;\n  border-top: 3px solid var(--accent);\n  border-radius: 12px;\n  margin-bottom: 26px;\n  scroll-margin-top: 12px;\n  overflow-wrap: anywhere;\n}\n.entry:focus { outline: none; }\n.crumb { color: #667085; font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }\n.crumb a { color: #667085; text-decoration: none; }\n.crumb a:hover { color: var(--accent); text-decoration: underline; }\n.crumb-tag {\n  background: #f1f5f9;\n  color: #334155;\n  padding: 1px 7px;\n  border-radius: 999px;\n  font-size: 11px;\n}\n.entry h1 {\n  font-family: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;\n  font-size: 34px;\n  line-height: 1.4;\n  letter-spacing: 1px;\n  margin: 10px 0 23px;\n}\n.content-grid {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) 264px;\n  gap: 28px;\n}\n.prose { font-size: 15.5px; min-width: 0; line-height: 1.9; }\n.prose p { margin: 0 0 16px; }\n.prose h2 {\n  font-size: 21px;\n  border-bottom: 1px solid #e4e8ef;\n  padding-bottom: 8px;\n  margin: 28px 0 14px;\n  scroll-margin-top: 20px;\n}\n.prose h3 { font-size: 17px; scroll-margin-top: 20px; }\n.prose img { max-width: 100%; height: auto; display: block; margin: 16px auto; border-radius: 6px; }\n.prose blockquote {\n  margin: 18px 0;\n  padding: 12px 18px;\n  background: #f5f7fb;\n  border-left: 3px solid var(--accent);\n  border-radius: 0 6px 6px 0;\n}\n.prose table { display: block; overflow: auto; max-width: 100%; border-collapse: collapse; }\n.prose td, .prose th { border: 1px solid #dfe5ee; padding: 8px; }\n.prose details {\n  background: #f5f7fb;\n  border: 1px solid #e4e8ef;\n  padding: 12px 14px;\n  border-radius: 8px;\n  margin: 18px 0;\n}\n.prose details summary { font-weight: 600; }\n\n.sub-entries { margin-top: 32px; padding-top: 20px; border-top: 1px solid #e4e8ef; }\n.sub-entries h2 { font-size: 16px; border: 0; margin: 0 0 12px; padding: 0; color: #344054; }\n.sub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }\n.sub-card {\n  display: grid;\n  gap: 3px;\n  padding: 11px 13px;\n  border: 1px solid #dfe5ee;\n  border-radius: 8px;\n  text-decoration: none;\n  color: #172033;\n  background: #fafbfd;\n}\n.sub-card:hover { border-color: var(--accent); background: #f3f7ff; }\n.sub-card strong { font-size: 14px; color: var(--accent); }\n.sub-card span { font-size: 11px; color: #667085; }\n\n.info {\n  border: 1px solid #dfe5ee;\n  border-radius: 10px;\n  overflow: hidden;\n  background: #fff;\n  align-self: start;\n}\n.info h2 {\n  font-size: 17px;\n  line-height: 1.5;\n  text-align: center;\n  background: var(--accent);\n  color: var(--on-accent);\n  padding: 12px;\n  margin: 0;\n}\n.info figure { margin: 0; }\n.info img { display: block; width: 100%; height: auto; max-height: 340px; object-fit: contain; }\n.info figcaption { font-size: 12px; color: #667085; text-align: center; padding: 7px 10px; }\n.placeholder {\n  min-height: 140px;\n  display: grid;\n  place-items: center;\n  background: #f5f7fb;\n  color: #667085;\n  font-size: 13px;\n}\n.moon-art {\n  min-height: 170px;\n  display: grid;\n  place-items: center;\n  background: #edf3ff;\n  color: var(--accent);\n  font-size: 70px;\n}\n.info dl { margin: 0; font-size: 13px; }\n.info dl > div {\n  display: grid;\n  grid-template-columns: 35% minmax(0, 1fr);\n  border-bottom: 1px solid #e4e8ef;\n}\n.info dl > div:last-child { border: 0; }\n.info dt, .info dd { padding: 9px; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }\n.info dt { background: #f5f7fb; font-weight: 500; }\n\n.toc {\n  margin-bottom: 24px;\n  border: 1px solid #e4e8ef;\n  padding: 10px 14px;\n  border-radius: 8px;\n  font-size: 13px;\n  background: #fafbfd;\n}\n.toc summary { font-weight: 600; }\n.toc a { display: block; margin: 5px 0; text-decoration: none; }\n.toc a:hover { text-decoration: underline; }\n.toc .sub { padding-left: 16px; }\n\n.page-footer {\n  border-top: 1px solid #e4e8ef;\n  margin-top: 26px;\n  padding-top: 12px;\n  font-size: 12px;\n  display: flex;\n  justify-content: space-between;\n  gap: 12px;\n  flex-wrap: wrap;\n}\n.read-all {\n  border: 1px solid #ccd5e3;\n  background: #fff;\n  border-radius: 8px;\n  padding: 8px 13px;\n  font-size: 13px;\n}\n.note { font-size: 12px; color: #667085; margin: 14px 0; }\n.preview {\n  position: fixed;\n  z-index: 10;\n  width: 270px;\n  max-width: calc(100vw - 24px);\n  max-height: calc(100vh - 24px);\n  overflow: hidden;\n  pointer-events: none;\n  box-shadow: 0 12px 40px #17203333;\n  border-radius: 8px;\n}\n.preview .info img { max-height: 130px; }\n.preview .placeholder, .preview .moon-art { min-height: 85px; }\n.preview .moon-art { font-size: 40px; }\n.preview .info dl > div:nth-child(n+6) { display: none; }\n.preview .info h2 { font-size: 16px; padding: 9px; }\n.preview .info dt, .preview .info dd { padding: 5px 8px; font-size: 12px; }\n.preview-note {\n  background: #fff;\n  padding: 6px 10px;\n  color: #667085;\n  font-size: 11px;\n  border: 1px solid #dfe5ee;\n  border-top: 0;\n}\n.script-only { display: none; }\n.js .script-only { display: block; }\n.js .top .script-only { display: inline-block; }\n.unavailable { color: #667085; text-decoration: underline dotted; cursor: help; }\n.navigation .nav-content > p { padding: 4px 7px; }\n.site-footer {\n  max-width: 1320px;\n  margin: 0 auto;\n  padding: 0 20px 30px;\n  color: #667085;\n  font-size: 12px;\n}\n\n@media (min-width: 761px) {\n  .navigation:not([open]) > .nav-content { display: block; }\n}\n@media (max-width: 1000px) {\n  .content-grid { grid-template-columns: minmax(0, 1fr) 215px; gap: 20px; }\n  .layout { gap: 20px; grid-template-columns: 215px minmax(0, 1fr); }\n  .entry { padding: 24px; }\n}\n@media (max-width: 760px) {\n  .top { padding: 16px; flex-wrap: wrap; gap: 10px; }\n  .brand { font-size: 19px; }\n  .badge { font-size: 11px; }\n  .layout { display: block; padding: 14px 12px; }\n  .navigation { position: relative; top: 0; margin-bottom: 16px; }\n  .navigation summary { min-height: 48px; }\n  .nav-content { max-height: 55vh; }\n  .entry { padding: 20px 16px; border-radius: 9px; }\n  .entry h1 { font-size: 28px; margin-bottom: 20px; }\n  .content-grid { display: flex; flex-direction: column; }\n  .info { order: -1; width: min(100%, 360px); align-self: center; margin-bottom: 8px; }\n  .info img { max-height: 320px; }\n  .prose { font-size: 15.5px; }\n  .prose h2 { font-size: 20px; }\n  .toc { margin-bottom: 20px; }\n  .entry-link { min-height: 42px; }\n  .preview { display: none !important; }\n  .top .read-all { padding: 9px 12px; }\n  .site-footer { padding: 0 16px 24px; }\n}\n@media print {\n  .top, .navigation, .site-footer, .page-footer, .preview { display: none !important; }\n  .layout { display: block; padding: 0; }\n  .entry[hidden] { display: block !important; }\n  .entry { break-before: page; border: 0; }\n  .entry:first-child { break-before: auto; }\n  .info { break-inside: avoid; }\n  .content-grid { display: block; }\n  .info { float: right; width: 230px; margin: 0 0 20px 20px; }\n  .prose { font-size: 11pt; }\n}\n";
+  const css = ":root {\n  font-family: system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif;\n  color: #172033;\n  background: #f5f7fb;\n  color-scheme: light;\n  line-height: 1.75;\n}\n* { box-sizing: border-box; }\nbody { margin: 0; }\na { color: var(--accent, #2563eb); text-underline-offset: 3px; }\nbutton, input { font: inherit; }\nbutton, a, input, summary { -webkit-tap-highlight-color: transparent; }\nbutton, summary { cursor: pointer; }\n:focus-visible { outline: 3px solid #93b4fd; outline-offset: 3px; }\n[hidden] { display: none !important; }\n\n.top {\n  padding: 20px max(20px, calc((100vw - 1320px) / 2));\n  background: #fff;\n  border-bottom: 1px solid #dfe5ee;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 20px;\n}\n.brand { text-decoration: none; font-size: 21px; font-weight: 700; color: #172033; }\n.brand small { display: block; font-size: 12px; font-weight: 400; color: #667085; }\n.badge { font-size: 12px; color: #667085; white-space: nowrap; }\n\n.layout {\n  max-width: 1320px;\n  margin: auto;\n  display: grid;\n  grid-template-columns: 256px minmax(0, 1fr);\n  gap: 28px;\n  padding: 28px 20px;\n}\n.navigation {\n  position: sticky;\n  top: 16px;\n  align-self: start;\n  border: 1px solid #dfe5ee;\n  background: #fff;\n  border-radius: 12px;\n  overflow: hidden;\n}\n.navigation > summary { padding: 14px 16px; font-weight: 600; }\n.nav-content { padding: 0 14px 14px; max-height: 75vh; overflow: auto; }\n.search {\n  display: block;\n  width: 100%;\n  padding: 9px 12px;\n  border: 1px solid #ccd5e3;\n  border-radius: 8px;\n  margin: 4px 0 14px;\n  font-size: 14px;\n}\n.group h2 {\n  font-size: 12px;\n  color: #667085;\n  margin: 16px 7px 6px;\n  overflow-wrap: anywhere;\n}\n.entry-link {\n  display: block;\n  padding: 7px 10px 7px calc(10px + var(--depth, 0) * 14px);\n  text-decoration: none;\n  border-radius: 6px;\n  color: #344054;\n  font-size: 14px;\n  overflow-wrap: anywhere;\n  position: relative;\n}\n.entry-link:hover, .entry-link[aria-current=page] {\n  background: #edf3ff;\n  color: #2354ac;\n  font-weight: 600;\n}\n.entry-link mark {\n  background: #fde68a;\n  color: inherit;\n  padding: 0 2px;\n  border-radius: 3px;\n}\n.entry-snippet {\n  display: block;\n  margin-top: 3px;\n  font-size: 11.5px;\n  font-weight: 400;\n  line-height: 1.45;\n  color: #667085;\n  overflow-wrap: anywhere;\n}\n.search-status {\n  font-size: 11.5px;\n  color: #667085;\n  margin: -8px 2px 10px;\n}\n.empty { font-size: 13px; color: #667085; }\n\n.reading { min-width: 0; }\n.entry {\n  background: #fff;\n  padding: 32px;\n  border: 1px solid #dfe5ee;\n  border-top: 3px solid var(--accent);\n  border-radius: 12px;\n  margin-bottom: 26px;\n  scroll-margin-top: 12px;\n  overflow-wrap: anywhere;\n}\n.entry:focus { outline: none; }\n.crumb { color: #667085; font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }\n.crumb a { color: #667085; text-decoration: none; }\n.crumb a:hover { color: var(--accent); text-decoration: underline; }\n.crumb-tag {\n  background: #f1f5f9;\n  color: #334155;\n  padding: 1px 7px;\n  border-radius: 999px;\n  font-size: 11px;\n}\n.entry h1 {\n  font-family: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;\n  font-size: 34px;\n  line-height: 1.4;\n  letter-spacing: 1px;\n  margin: 10px 0 23px;\n}\n.content-grid {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) 264px;\n  gap: 28px;\n}\n.prose { font-size: 15.5px; min-width: 0; line-height: 1.9; }\n.prose p { margin: 0 0 16px; }\n.prose h2 {\n  font-size: 21px;\n  border-bottom: 1px solid #e4e8ef;\n  padding-bottom: 8px;\n  margin: 28px 0 14px;\n  scroll-margin-top: 20px;\n}\n.prose h3 { font-size: 17px; scroll-margin-top: 20px; }\n.prose img { max-width: 100%; height: auto; display: block; margin: 16px auto; border-radius: 6px; }\n.prose blockquote {\n  margin: 18px 0;\n  padding: 12px 18px;\n  background: #f5f7fb;\n  border-left: 3px solid var(--accent);\n  border-radius: 0 6px 6px 0;\n}\n.prose table { display: block; overflow: auto; max-width: 100%; border-collapse: collapse; }\n.prose td, .prose th { border: 1px solid #dfe5ee; padding: 8px; }\n.prose code {\n  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;\n  font-size: 0.88em;\n  background: #f1f5f9;\n  padding: 2px 6px;\n  border-radius: 4px;\n}\n.prose pre {\n  position: relative;\n  margin: 18px 0;\n  padding: 14px 16px;\n  background: #f8fafc;\n  border: 1px solid #dfe5ee;\n  border-radius: 8px;\n  overflow-x: auto;\n  font-size: 13.5px;\n  line-height: 1.65;\n}\n.prose pre code {\n  display: block;\n  background: transparent;\n  padding: 0;\n  font-size: inherit;\n  white-space: pre;\n}\n.prose pre[data-lang]::before {\n  content: attr(data-lang);\n  position: absolute;\n  top: 6px;\n  right: 10px;\n  font-size: 11px;\n  color: #64748b;\n  font-family: system-ui, sans-serif;\n}\n.prose details {\n  background: #f5f7fb;\n  border: 1px solid #e4e8ef;\n  padding: 12px 14px;\n  border-radius: 8px;\n  margin: 18px 0;\n}\n.prose details summary { font-weight: 600; }\n\n.sub-entries { margin-top: 32px; padding-top: 20px; border-top: 1px solid #e4e8ef; }\n.sub-entries h2 { font-size: 16px; border: 0; margin: 0 0 12px; padding: 0; color: #344054; }\n.sub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }\n.sub-card {\n  display: grid;\n  gap: 3px;\n  padding: 11px 13px;\n  border: 1px solid #dfe5ee;\n  border-radius: 8px;\n  text-decoration: none;\n  color: #172033;\n  background: #fafbfd;\n}\n.sub-card:hover { border-color: var(--accent); background: #f3f7ff; }\n.sub-card strong { font-size: 14px; color: var(--accent); }\n.sub-card span { font-size: 11px; color: #667085; }\n\n.info {\n  border: 1px solid #dfe5ee;\n  border-radius: 10px;\n  overflow: hidden;\n  background: #fff;\n  align-self: start;\n}\n.info h2 {\n  font-size: 17px;\n  line-height: 1.5;\n  text-align: center;\n  background: var(--accent);\n  color: var(--on-accent);\n  padding: 12px;\n  margin: 0;\n}\n.info figure { margin: 0; }\n.info img { display: block; width: 100%; height: auto; max-height: 340px; object-fit: contain; }\n.info figcaption { font-size: 12px; color: #667085; text-align: center; padding: 7px 10px; }\n.placeholder {\n  min-height: 140px;\n  display: grid;\n  place-items: center;\n  background: #f5f7fb;\n  color: #667085;\n  font-size: 13px;\n}\n.moon-art {\n  min-height: 170px;\n  display: grid;\n  place-items: center;\n  background: #edf3ff;\n  color: var(--accent);\n  font-size: 70px;\n}\n.info dl { margin: 0; font-size: 13px; }\n.info dl > div {\n  display: grid;\n  grid-template-columns: 35% minmax(0, 1fr);\n  border-bottom: 1px solid #e4e8ef;\n}\n.info dl > div:last-child { border: 0; }\n.info dt, .info dd { padding: 9px; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }\n.info dt { background: #f5f7fb; font-weight: 500; }\n\n.toc {\n  margin-bottom: 24px;\n  border: 1px solid #e4e8ef;\n  padding: 10px 14px;\n  border-radius: 8px;\n  font-size: 13px;\n  background: #fafbfd;\n}\n.toc summary { font-weight: 600; }\n.toc a { display: block; margin: 5px 0; text-decoration: none; }\n.toc a:hover { text-decoration: underline; }\n.toc .sub { padding-left: 16px; }\n\n.page-footer {\n  border-top: 1px solid #e4e8ef;\n  margin-top: 26px;\n  padding-top: 12px;\n  font-size: 12px;\n  display: flex;\n  justify-content: space-between;\n  gap: 12px;\n  flex-wrap: wrap;\n}\n.read-all {\n  border: 1px solid #ccd5e3;\n  background: #fff;\n  border-radius: 8px;\n  padding: 8px 13px;\n  font-size: 13px;\n}\n.note { font-size: 12px; color: #667085; margin: 14px 0; }\n.preview {\n  position: fixed;\n  z-index: 10;\n  width: 270px;\n  max-width: calc(100vw - 24px);\n  max-height: calc(100vh - 24px);\n  overflow: hidden;\n  pointer-events: none;\n  box-shadow: 0 12px 40px #17203333;\n  border-radius: 8px;\n}\n.preview .info img { max-height: 130px; }\n.preview .placeholder, .preview .moon-art { min-height: 85px; }\n.preview .moon-art { font-size: 40px; }\n.preview .info dl > div:nth-child(n+6) { display: none; }\n.preview .info h2 { font-size: 16px; padding: 9px; }\n.preview .info dt, .preview .info dd { padding: 5px 8px; font-size: 12px; }\n.preview-note {\n  background: #fff;\n  padding: 6px 10px;\n  color: #667085;\n  font-size: 11px;\n  border: 1px solid #dfe5ee;\n  border-top: 0;\n}\n.script-only { display: none; }\n.js .script-only { display: block; }\n.js .top .script-only { display: inline-block; }\n.unavailable { color: #667085; text-decoration: underline dotted; cursor: help; }\n.navigation .nav-content > p { padding: 4px 7px; }\n.site-footer {\n  max-width: 1320px;\n  margin: 0 auto;\n  padding: 0 20px 30px;\n  color: #667085;\n  font-size: 12px;\n}\n\n@media (min-width: 761px) {\n  .navigation:not([open]) > .nav-content { display: block; }\n}\n@media (max-width: 1000px) {\n  .content-grid { grid-template-columns: minmax(0, 1fr) 215px; gap: 20px; }\n  .layout { gap: 20px; grid-template-columns: 215px minmax(0, 1fr); }\n  .entry { padding: 24px; }\n}\n@media (max-width: 760px) {\n  .top { padding: 16px; flex-wrap: wrap; gap: 10px; }\n  .brand { font-size: 19px; }\n  .badge { font-size: 11px; }\n  .layout { display: block; padding: 14px 12px; }\n  .navigation { position: relative; top: 0; margin-bottom: 16px; }\n  .navigation summary { min-height: 48px; }\n  .nav-content { max-height: 55vh; }\n  .entry { padding: 20px 16px; border-radius: 9px; }\n  .entry h1 { font-size: 28px; margin-bottom: 20px; }\n  .content-grid { display: flex; flex-direction: column; }\n  .info { order: -1; width: min(100%, 360px); align-self: center; margin-bottom: 8px; }\n  .info img { max-height: 320px; }\n  .prose { font-size: 15.5px; }\n  .prose h2 { font-size: 20px; }\n  .toc { margin-bottom: 20px; }\n  .entry-link { min-height: 42px; }\n  .preview { display: none !important; }\n  .top .read-all { padding: 9px 12px; }\n  .site-footer { padding: 0 16px 24px; }\n}\n@media print {\n  .top, .navigation, .site-footer, .page-footer, .preview { display: none !important; }\n  .layout { display: block; padding: 0; }\n  .entry[hidden] { display: block !important; }\n  .entry { break-before: page; border: 0; }\n  .entry:first-child { break-before: auto; }\n  .info { break-inside: avoid; }\n  .content-grid { display: block; }\n  .info { float: right; width: 230px; margin: 0 0 20px 20px; }\n  .prose { font-size: 11pt; }\n}\n";
   const runtime = "(() => {\n  const entries = [...document.querySelectorAll('.entry')];\n  const links = [...document.querySelectorAll('.entry-link')];\n  const nav = document.querySelector('.navigation');\n  const filter = document.querySelector('.search');\n  const preview = document.querySelector('.preview');\n  const ids = new Map(entries.map(el => [el.id, el]));\n  let timer = 0;\n  let anchor = null;\n  let showAll = false;\n\n  document.documentElement.classList.add('js');\n  const mobile = matchMedia('(max-width:760px)');\n  if (mobile.matches) nav.open = false;\n\n  // Cache original titles and searchable text for fast multi-keyword search\n  const index = links.map(link => {\n    const id = link.hash.slice(1);\n    const entry = ids.get(id);\n    const title = link.textContent.trim();\n    const bodyText = (entry?.querySelector('.prose')?.textContent || '').replace(/\\s+/g, ' ').trim();\n    const infoText = (entry?.querySelector('.info')?.textContent || '').replace(/\\s+/g, ' ').trim();\n    return {\n      link,\n      id,\n      title,\n      titleNorm: title.normalize('NFKC').toLocaleLowerCase(),\n      fullText: (bodyText + ' ' + infoText).trim(),\n      fullNorm: (bodyText + ' ' + infoText).normalize('NFKC').toLocaleLowerCase(),\n    };\n  });\n\n  const statusLine = document.createElement('p');\n  statusLine.className = 'search-status';\n  statusLine.hidden = true;\n  filter?.closest('label')?.insertAdjacentElement('afterend', statusLine);\n\n  function appendMark(parent, text, tokens) {\n    if (!tokens.length) {\n      parent.append(document.createTextNode(text));\n      return;\n    }\n    const escaped = tokens\n      .slice()\n      .sort((a, b) => b.length - a.length)\n      .map(t => t.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&'));\n    const re = new RegExp('(' + escaped.join('|') + ')', 'gi');\n    for (const part of text.split(re)) {\n      if (!part) continue;\n      const lower = part.normalize('NFKC').toLocaleLowerCase();\n      if (tokens.includes(lower)) {\n        const mark = document.createElement('mark');\n        mark.textContent = part;\n        parent.append(mark);\n      } else {\n        parent.append(document.createTextNode(part));\n      }\n    }\n  }\n\n  function makeSnippet(text, tokens) {\n    if (!text) return '';\n    const norm = text.normalize('NFKC').toLocaleLowerCase();\n    let pos = -1;\n    for (const t of tokens) {\n      const idx = norm.indexOf(t);\n      if (idx !== -1 && (pos === -1 || idx < pos)) pos = idx;\n    }\n    if (pos === -1) return '';\n    const start = Math.max(0, pos - 22);\n    const end = Math.min(text.length, pos + 44);\n    return (start > 0 ? '…' : '') + text.slice(start, end).trim() + (end < text.length ? '…' : '');\n  }\n\n  function hidePreview() {\n    clearTimeout(timer);\n    preview.hidden = true;\n    if (anchor) anchor.removeAttribute('aria-describedby');\n    anchor = null;\n  }\n\n  function route(scroll = true) {\n    const target = document.getElementById(location.hash.slice(1));\n    if (target === nav) {\n      nav.open = true;\n      if (scroll) nav.scrollIntoView({ block: 'start' });\n      hidePreview();\n      return;\n    }\n    const entry = target?.closest('.entry') || ids.get(document.body.dataset.start) || entries[0];\n    if (!entry) return;\n    entries.forEach(el => {\n      el.hidden = !showAll && el !== entry;\n    });\n    links.forEach(link => {\n      if (link.hash === '#' + entry.id) link.setAttribute('aria-current', 'page');\n      else link.removeAttribute('aria-current');\n    });\n    document.title = entry.querySelector('h1').textContent + ' · 亚空间电波塔';\n    hidePreview();\n    if (scroll) {\n      (target || entry).scrollIntoView({ block: 'start' });\n      if (!target || target === entry) entry.focus({ preventScroll: true });\n    }\n  }\n\n  document.addEventListener('click', e => {\n    const link = e.target.closest('a[href^=\"#\"]');\n    if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;\n    const target = document.getElementById(link.hash.slice(1));\n    if (target === nav) {\n      e.preventDefault();\n      nav.open = true;\n      nav.scrollIntoView({ block: 'start' });\n      hidePreview();\n      return;\n    }\n    if (!target?.closest('.entry')) return;\n    e.preventDefault();\n    if (mobile.matches) nav.open = false;\n    if (location.hash === link.hash) route();\n    else location.hash = link.hash;\n  });\n\n  window.addEventListener('hashchange', () => route());\n\n  let topMatchLink = null;\n  function applyFilter() {\n    const raw = filter.value.trim();\n    const tokens = [...new Set(raw.normalize('NFKC').toLocaleLowerCase().split(/\\s+/).filter(Boolean))].slice(0, 8);\n    let count = 0;\n    let bestScore = -1;\n    topMatchLink = null;\n\n    for (const item of index) {\n      item.link.replaceChildren();\n      if (!tokens.length) {\n        item.link.textContent = item.title;\n        item.link.hidden = false;\n        count++;\n        continue;\n      }\n      let score = 0;\n      let ok = true;\n      let bodyHit = false;\n      for (const token of tokens) {\n        const inTitle = item.titleNorm.includes(token);\n        const inFull = item.fullNorm.includes(token);\n        if (!inTitle && !inFull) {\n          ok = false;\n          break;\n        }\n        if (inTitle) score += 100;\n        if (inFull) {\n          score += 20;\n          if (!inTitle) bodyHit = true;\n        }\n      }\n      item.link.hidden = !ok;\n      if (!ok) continue;\n      count++;\n      if (score > bestScore) {\n        bestScore = score;\n        topMatchLink = item.link;\n      }\n      const titleSpan = document.createElement('span');\n      appendMark(titleSpan, item.title, tokens);\n      item.link.append(titleSpan);\n      const snippet = makeSnippet(item.fullText, tokens);\n      if (snippet && (bodyHit || tokens.length > 1)) {\n        const snipEl = document.createElement('span');\n        snipEl.className = 'entry-snippet';\n        appendMark(snipEl, snippet, tokens);\n        item.link.append(snipEl);\n      }\n    }\n    document.querySelectorAll('.group').forEach(group => {\n      group.hidden = ![...group.querySelectorAll('.entry-link')].some(link => !link.hidden);\n    });\n    document.querySelector('.empty').hidden = count > 0;\n    statusLine.hidden = !tokens.length;\n    statusLine.textContent = count > 0 ? '找到 ' + count + ' 个匹配词条（按 Enter 打开首个）' : '';\n    if (tokens.length) nav.open = true;\n  }\n\n  filter.addEventListener('input', applyFilter);\n  filter.addEventListener('keydown', e => {\n    if (e.key === 'Enter' && topMatchLink) {\n      e.preventDefault();\n      topMatchLink.click();\n    } else if (e.key === 'Escape' && filter.value) {\n      filter.value = '';\n      applyFilter();\n    }\n  });\n\n  document.querySelector('.read-all').onclick = () => {\n    showAll = !showAll;\n    document.querySelector('.read-all').textContent = showAll ? '逐篇阅读' : '连续阅读';\n    route(false);\n  };\n\n  function showPreview(link) {\n    if (mobile.matches) return;\n    const card = ids.get(link.hash.slice(1))?.querySelector('.info');\n    if (!card) return;\n    hidePreview();\n    anchor = link;\n    const copy = card.cloneNode(true);\n    copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));\n    copy.querySelectorAll('a').forEach(el => {\n      const span = document.createElement('span');\n      span.textContent = el.textContent;\n      el.replaceWith(span);\n    });\n    const hostEntry = card.closest('.entry');\n    preview.style.setProperty('--accent', hostEntry.style.getPropertyValue('--accent'));\n    preview.style.setProperty('--on-accent', hostEntry.style.getPropertyValue('--on-accent'));\n    const note = document.createElement('div');\n    note.className = 'preview-note';\n    note.textContent = '点击链接查看完整词条';\n    preview.replaceChildren(copy, note);\n    preview.hidden = false;\n    link.setAttribute('aria-describedby', 'reader-preview');\n\n    function position() {\n      if (anchor !== link) return;\n      const r = link.getBoundingClientRect();\n      const box = preview.getBoundingClientRect();\n      preview.style.left = Math.max(12, Math.min(r.left, innerWidth - box.width - 12)) + 'px';\n      preview.style.top =\n        Math.max(12, r.bottom + box.height + 10 < innerHeight ? r.bottom + 8 : r.top - box.height - 8) + 'px';\n    }\n    position();\n    copy.querySelectorAll('img').forEach(img => img.addEventListener('load', position, { once: true }));\n  }\n\n  document.addEventListener('pointerover', e => {\n    const link = e.target.closest('a[data-entry]');\n    if (!link || e.pointerType === 'touch' || link.contains(e.relatedTarget)) return;\n    hidePreview();\n    timer = setTimeout(() => showPreview(link), 160);\n  });\n  document.addEventListener('pointerout', e => {\n    const link = e.target.closest('a[data-entry]');\n    if (link && !link.contains(e.relatedTarget)) hidePreview();\n  });\n  document.addEventListener('focusin', e => {\n    const link = e.target.closest('a[data-entry]');\n    if (link) {\n      hidePreview();\n      timer = setTimeout(() => showPreview(link), 180);\n    }\n  });\n  document.addEventListener('focusout', hidePreview);\n  document.addEventListener('keydown', e => {\n    if (e.key === 'Escape') hidePreview();\n  });\n  window.addEventListener('scroll', hidePreview, true);\n  window.addEventListener('resize', hidePreview);\n  window.addEventListener('blur', hidePreview);\n  route(false);\n})();\n";
   const esc = value =>
     String(value ?? '').replace(/[&<>"']/g, char =>
@@ -3836,11 +4834,14 @@ function buildShareHTML(data, options = {}) {
   const safeTags = new Set([
     'P', 'DIV', 'SPAN', 'BR', 'H2', 'H3', 'H4', 'STRONG', 'B', 'EM', 'I', 'S', 'STRIKE', 'U',
     'UL', 'OL', 'LI', 'BLOCKQUOTE', 'A', 'IMG', 'DETAILS', 'SUMMARY', 'FONT',
-    'TABLE', 'THEAD', 'TBODY', 'TR', 'TD', 'TH', 'HR', 'SUP', 'SUB',
+    'TABLE', 'THEAD', 'TBODY', 'TR', 'TD', 'TH', 'HR', 'SUP', 'SUB', 'PRE', 'CODE',
   ]);
   const safeStyle = new Set([
     'color', 'background-color', 'font-size', 'font-weight', 'font-style', 'text-decoration', 'text-align',
   ]);
+  const widthStyleTags = new Set(['IMG', 'TABLE', 'TD', 'TH']);
+  const safeWidthRe = /^\d{1,4}(?:\.\d+)?(?:px|%)$/;
+  const safeLangRe = /^[A-Za-z0-9_+#.-]{1,24}$/;
   const safeImgRe = /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=\s]+$/i;
 
   function sanitizeFragment(html) {
@@ -3856,7 +4857,9 @@ function buildShareHTML(data, options = {}) {
         const value = attr.value;
         if (name === 'style') {
           for (const prop of [...el.style]) {
-            if (!safeStyle.has(prop) || /url\(|expression\(|@import/i.test(el.style.getPropertyValue(prop))) {
+            const propVal = el.style.getPropertyValue(prop).trim();
+            const allowWidth = prop === 'width' && widthStyleTags.has(el.tagName) && safeWidthRe.test(propVal);
+            if ((!safeStyle.has(prop) && !allowWidth) || /url\(|expression\(|@import/i.test(propVal)) {
               el.style.removeProperty(prop);
             }
           }
@@ -3867,6 +4870,8 @@ function buildShareHTML(data, options = {}) {
           el.setAttribute('src', value.trim());
         } else if ((name === 'data-entry' || name === 'data-entry-id') && el.tagName === 'A') {
           // Keep entry reference for resolution below.
+        } else if (name === 'data-lang' && el.tagName === 'PRE' && safeLangRe.test(value.trim())) {
+          el.setAttribute('data-lang', value.trim());
         } else if (
           ['alt', 'title'].includes(name) ||
           (el.tagName === 'FONT' && ['color', 'size', 'face'].includes(name)) ||
@@ -3884,7 +4889,7 @@ function buildShareHTML(data, options = {}) {
     return holder;
   }
 
-  function orderedWorldEntries(worldPages) {
+  function orderedWorldEntries(worldPages, includeDrafts = false) {
     const raw = Object.entries(worldPages || {}).map(([name, record], index) => ({
       name,
       record,
@@ -3893,9 +4898,29 @@ function buildShareHTML(data, options = {}) {
       parentId: record?.parentId ?? null,
       position: Number.isSafeInteger(record?.position) ? record.position : index,
     }));
-    const byEntryId = new Map(raw.filter(item => item.entryId).map(item => [item.entryId, item]));
+    const rawById = new Map(raw.filter(item => item.entryId).map(item => [item.entryId, item]));
+    const hidden = new Set();
+    if (!includeDrafts) {
+      const byParentRaw = new Map();
+      for (const item of raw) {
+        const pid = item.parentId && rawById.has(item.parentId) ? item.parentId : null;
+        if (!byParentRaw.has(pid)) byParentRaw.set(pid, []);
+        byParentRaw.get(pid).push(item);
+      }
+      const todo = raw.filter(item => item.record?.visibility === 'draft');
+      while (todo.length) {
+        const cur = todo.pop();
+        if (hidden.has(cur.name)) continue;
+        hidden.add(cur.name);
+        if (cur.entryId && byParentRaw.has(cur.entryId)) {
+          todo.push(...byParentRaw.get(cur.entryId));
+        }
+      }
+    }
+    const visibleRaw = includeDrafts ? raw : raw.filter(item => !hidden.has(item.name));
+    const byEntryId = new Map(visibleRaw.filter(item => item.entryId).map(item => [item.entryId, item]));
     const childrenOf = parentId =>
-      raw
+      visibleRaw
         .filter(item => {
           const effectiveParent = item.parentId && byEntryId.has(item.parentId) ? item.parentId : null;
           return effectiveParent === parentId;
@@ -3913,7 +4938,7 @@ function buildShareHTML(data, options = {}) {
       }
     }
     walk(null, 0, []);
-    for (const item of raw) {
+    for (const item of visibleRaw) {
       if (!seen.has(item.name)) {
         ordered.push({ ...item, depth: 0, ancestors: [] });
       }
@@ -3927,7 +4952,7 @@ function buildShareHTML(data, options = {}) {
   const names = options.all ? Object.keys(data.pages) : [data.world];
 
   names.forEach((worldName, wi) => {
-    const ordered = orderedWorldEntries(data.pages[worldName]);
+    const ordered = orderedWorldEntries(data.pages[worldName], !!options.includeDrafts);
     ordered.forEach((entryItem, pi) => {
       const item = {
         world: worldName,
@@ -3945,7 +4970,7 @@ function buildShareHTML(data, options = {}) {
     });
   });
 
-  if (!records.length) throw new Error('没有可导出的词条。');
+  if (!records.length) throw new Error('所选范围内没有可导出的公开词条（可勾选“包含草稿词条”导出）。');
 
   const lookupEntry = (worldName, name, entryId = null) =>
     (entryId ? lookupById.get(worldName + '\u0000' + entryId) : null) ||
@@ -4107,13 +5132,14 @@ function buildShareHTML(data, options = {}) {
   const title = options.all ? '亚空间电波塔 · 亚空间合集' : data.world + ' · 亚空间电波塔';
   const start = lookupEntry(data.world, data.page)?.id || records[0].id;
   const navigation = names
-    .map(
-      name =>
+    .map(name => {
+      const worldRecords = records.filter(item => item.world === name);
+      if (!worldRecords.length) return '';
+      return (
         '<section class="group"><h2>' +
         esc(name) +
         '</h2>' +
-        records
-          .filter(item => item.world === name)
+        worldRecords
           .map(
             item =>
               '<a class="entry-link" style="--depth:' +
@@ -4126,7 +5152,8 @@ function buildShareHTML(data, options = {}) {
           )
           .join('') +
         '</section>'
-    )
+      );
+    })
     .join('');
 
   return (
@@ -4157,21 +5184,37 @@ const shareDialog = $('.ww-share-dialog');
 
 function shareSummary() {
   const all = $('#ww-share-scope').value === 'all';
+  const includeDrafts = !!$('#ww-share-include-drafts')?.checked;
   const names = all ? Object.keys(pages) : [world];
-  const count = names.reduce((sum, name) => sum + Object.keys(pages[name] || {}).length, 0);
+  let totalCount = 0;
+  let publicCount = 0;
+  for (const name of names) {
+    const list = Object.values(pages[name] || {});
+    totalCount += list.length;
+    publicCount += WikiDomain.filterPublicEntries(list).length;
+  }
+  const draftCount = totalCount - publicCount;
+  const shown = includeDrafts ? totalCount : publicCount;
+  const draftNote = draftCount > 0 ? (includeDrafts ? `（含 ${draftCount} 个草稿）` : `（已过滤 ${draftCount} 个草稿）`) : '';
   $('.ww-share-summary').textContent =
-    names.length + ' 个亚空间，共 ' + count + ' 个词条（包含层级目录、正文、资讯卡与内嵌图片）。';
+    `${names.length} 个亚空间，将导出 ${shown} 个词条${draftNote}（包含层级目录、正文、资讯卡与内嵌图片）。`;
 }
 
 $('.ww-share').onclick = () => {
   $('.ww-share-export-status').textContent = '';
+  if ($('#ww-share-include-drafts')) $('#ww-share-include-drafts').checked = false;
   shareSummary();
   shareDialog.showModal();
 };
 $('#ww-share-scope').onchange = shareSummary;
+if ($('#ww-share-include-drafts')) $('#ww-share-include-drafts').onchange = shareSummary;
 $('.ww-close-export').onclick = () => shareDialog.close();
 
-$('.ww-download-share').onclick = () => {
+$('.ww-download-share').onclick = async () => {
+  const btn = $('.ww-download-share');
+  const prevLabel = btn.querySelector('span')?.textContent || '下载只读 HTML';
+  btn.disabled = true;
+  if (btn.querySelector('span')) btn.querySelector('span').textContent = '正在内联图片…';
   try {
     saveCurrent();
     for (const worldName of Object.keys(pages)) {
@@ -4180,6 +5223,7 @@ $('.ww-download-share').onclick = () => {
       }
     }
     const all = $('#ww-share-scope').value === 'all';
+    const includeDrafts = !!$('#ww-share-include-drafts')?.checked;
     const source = WikiDomain.toView(snapshot());
     const selected = all
       ? source
@@ -4188,7 +5232,8 @@ $('.ww-download-share').onclick = () => {
           pages: { [world]: source.pages[world] },
           worldThemes: { [world]: source.worldThemes[world] },
         };
-    const html = buildShareHTML(selected, { all });
+    const inlined = await inlineAssetsInView(selected);
+    const html = buildShareHTML(inlined, { all, includeDrafts });
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -4198,9 +5243,12 @@ $('.ww-download-share').onclick = () => {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
     $('.ww-share-export-status').textContent = '分享文件已生成，可直接将下载的 HTML 发给对方离线阅读。';
-    if (dirty) persist();
+    if (dirty && !isGitHubMode) persist();
   } catch (error) {
     $('.ww-share-export-status').textContent = '导出失败：' + error.message;
+  } finally {
+    btn.disabled = false;
+    if (btn.querySelector('span')) btn.querySelector('span').textContent = prevLabel;
   }
 };
 
@@ -4260,6 +5308,7 @@ prose.addEventListener('input', () => {
 });
 
 window.addEventListener('pagehide', () => {
+  stopDeployStatusPolling();
   clearTimeout(saveTimer);
   if (dirty && !conflicted && !isGitHubMode) persist();
 });
@@ -4410,6 +5459,9 @@ async function initializeStorage() {
       prose.focus();
       syncToolbarState();
     } else {
+      hideWikiLinkPopup();
+      hideTableBar();
+      deselectImage();
       decorateProseLinks();
       toc();
     }
@@ -4421,21 +5473,55 @@ async function initializeStorage() {
     }
   }
 
+  function syncVisibilityControls() {
+    const current = page ? pages[world]?.[page] : null;
+    const badge = $('.ww-draft-badge');
+    const btn = $('.ww-toggle-visibility');
+    if (!current) {
+      if (badge) badge.hidden = true;
+      if (btn) btn.hidden = true;
+      return;
+    }
+    const all = entries();
+    const ownDraft = WikiDomain.normalizeVisibility(current.visibility) === 'draft';
+    const effDraft = isEntryEffectivelyDraft(current, all);
+    if (badge) {
+      badge.hidden = !effDraft;
+      badge.textContent = ownDraft ? '草稿 · 仅编辑可见' : '上级为草稿 · 仅编辑可见';
+    }
+    if (btn) {
+      btn.hidden = guest;
+      btn.classList.toggle('is-draft', ownDraft);
+      btn.title = ownDraft
+        ? '当前为草稿（仅编辑端可见），点击设为公开'
+        : effDraft
+          ? '本词条设为公开，但上级词条为草稿'
+          : '当前公开可见，点击转为草稿';
+      const span = btn.querySelector('span');
+      if (span) span.textContent = ownDraft ? '草稿' : '公开';
+    }
+  }
+
   function openPage(name, options = {}) {
     if (!safeName(name) || !Object.hasOwn(pages[world] || {}, name)) return;
     const changed = page !== name;
     saveCurrent();
     clearInPageHighlights();
     hideInfoPreview();
+    hideWikiLinkPopup();
+    hideTableBar();
+    deselectImage();
     page = name;
     const data = pages[world][page];
     recordRecent(world, data.id);
     prose.innerHTML = cleanHTML(data.html);
+    hydrateAssetImages(prose);
     decorateProseLinks();
     $('.ww-title').textContent = page;
     $('.ww-category').textContent = data.category || '词条';
     $('.ww-seal').textContent = page.slice(0, 1);
     $('.ww-entry-settings').hidden = guest;
+    syncVisibilityControls();
     renderBreadcrumb();
     renderCurrentInfo();
     renderSubEntries();
@@ -4470,6 +5556,14 @@ let highlightClearTimer = 0;
 const entries = () => Object.values(pages[world] || {});
 const entryById = id => entries().find(e => e.id === id) || null;
 const entryName = id => entryById(id)?.title;
+
+function isEntryEffectivelyDraft(entry, list = entries()) {
+  if (!entry) return false;
+  if (WikiDomain.normalizeVisibility(entry.visibility) === 'draft') return true;
+  return WikiDomain.ancestors(list, entry.id).some(
+    anc => WikiDomain.normalizeVisibility(anc.visibility) === 'draft'
+  );
+}
 
 function recordRecent(worldName, entryId) {
   if (!worldName || !entryId) return;
@@ -4637,12 +5731,13 @@ function renderSubEntries() {
     const card = element('button', 'ww-sub-card');
     card.type = 'button';
     card.dataset.page = child.title;
+    const draftNote = isEntryEffectivelyDraft(child, all) ? ' · 草稿' : '';
     card.append(
       element('span', 'ww-sub-card-title', child.title),
       element(
         'span',
         'ww-sub-card-meta',
-        (child.category || '词条') + (grandCount ? ' · ' + grandCount + ' 个下级' : '')
+        (child.category || '词条') + draftNote + (grandCount ? ' · ' + grandCount + ' 个下级' : '')
       )
     );
     grid.append(card);
@@ -4662,6 +5757,10 @@ function renderEmpty() {
   $('.ww-sub-entries').hidden = true;
   $('.ww-toc').hidden = true;
   renderBreadcrumb();
+  syncVisibilityControls();
+  hideWikiLinkPopup();
+  hideTableBar();
+  deselectImage();
   mode(false);
   updateNavigation();
 }
@@ -4742,7 +5841,11 @@ function renderSidebarSearch(query) {
     const top = element('div', 'ww-search-card-top');
     const titleEl = element('span', 'ww-search-card-title');
     appendHighlighted(titleEl, item.entry.title, item.tokens);
-    top.append(titleEl, element('span', 'ww-search-card-badge', item.sourceLabel));
+    top.append(titleEl);
+    if (isEntryEffectivelyDraft(item.entry, Object.values(pages[item.world] || {}))) {
+      top.append(element('span', 'ww-tree-draft-pill', '草稿'));
+    }
+    top.append(element('span', 'ww-search-card-badge', item.sourceLabel));
     card.append(top);
 
     const subParts = [];
@@ -4795,7 +5898,10 @@ function updateNavigation() {
       row.draggable = !guest;
       row.style.setProperty('--depth', Math.min(depth, 8));
       const isCurrent = page === item.title;
+      const isOwnDraft = WikiDomain.normalizeVisibility(item.visibility) === 'draft';
+      const isEffDraft = isEntryEffectivelyDraft(item, all);
       row.classList.toggle('is-active', isCurrent);
+      row.classList.toggle('is-draft', isEffDraft);
 
       const children = WikiDomain.children(all, item.id);
       const isCollapsed = collapsedEntries.has(item.id);
@@ -4816,6 +5922,11 @@ function updateNavigation() {
       button.classList.toggle('is-active', isCurrent);
       if (isCurrent) button.setAttribute('aria-current', 'page');
       button.append(element('span', '', item.title));
+      if (isEffDraft) {
+        const draftPill = element('span', 'ww-tree-draft-pill', isOwnDraft ? '草稿' : '隐');
+        if (!isOwnDraft) draftPill.title = '上级词条为草稿，公开阅读站将同步隐藏';
+        button.append(draftPill);
+      }
 
       const actions = element('div', 'ww-row-actions');
       actions.hidden = guest;
@@ -5063,6 +6174,9 @@ function renderPalette() {
     if (paletteScope === 'all') {
       top.append(element('span', 'ww-search-tag is-world', item.world));
     }
+    if (isEntryEffectivelyDraft(item.entry, Object.values(pages[item.world] || {}))) {
+      top.append(element('span', 'ww-search-tag is-draft', '草稿'));
+    }
     if (item.entry.category) {
       top.append(element('span', 'ww-search-tag', item.entry.category));
     }
@@ -5291,6 +6405,7 @@ function openEntryDialog(id) {
   fillParentOptions($('#ww-move-parent'), id);
   $('#ww-move-parent').value = entry.parentId || '';
   fillMovePositions('keep');
+  $('#ww-entry-visibility').value = WikiDomain.normalizeVisibility(entry.visibility);
   $('.ww-entry-error').textContent = '';
 
   const descCount = WikiDomain.descendants(entries(), id).size;
@@ -5362,11 +6477,13 @@ $('.ww-entry-form').onsubmit = e => {
       syncRenamedLinks(world, entry.id, newTitle);
     }
     entry.category = newCategory.slice(0, 100);
+    entry.visibility = WikiDomain.normalizeVisibility($('#ww-entry-visibility').value);
     WikiDomain.move(all, entry.id, newParent, newIndex);
     if (newParent) collapsedEntries.delete(newParent);
     entryDialog.close();
     if (page === entry.title) openPage(entry.title, { skipPersist: true });
     else {
+      syncVisibilityControls();
       updateNavigation();
       renderBreadcrumb();
       renderSubEntries();
@@ -5434,12 +6551,17 @@ $('.ww-delete-entry-cascade').onclick = () => handleDeleteEntry('cascade');
     guest = value;
     $('.ww-guest-banner').hidden = !guest;
     $$(
-      '.ww-edit,.ww-share,.ww-new,.ww-new-inline,.ww-add-world,.ww-manage-world,.ww-edit-info,.ww-theme-settings,.ww-entry-settings,.ww-add-sub-entry'
+      '.ww-edit,.ww-share,.ww-new,.ww-new-inline,.ww-add-world,.ww-manage-world,.ww-edit-info,.ww-theme-settings,.ww-entry-settings,.ww-toggle-visibility,.ww-add-sub-entry'
     ).forEach(el => {
-      el.hidden = guest || (el.classList.contains('ww-entry-settings') && !page) || (el.classList.contains('ww-edit-info') && !page);
+      el.hidden =
+        guest ||
+        (el.classList.contains('ww-entry-settings') && !page) ||
+        (el.classList.contains('ww-toggle-visibility') && !page) ||
+        (el.classList.contains('ww-edit-info') && !page);
     });
     $('.ww-view span').textContent = guest ? '退出预览' : '访客预览';
     $('.ww-avatar').textContent = guest ? '客' : '我';
+    syncVisibilityControls();
     decorateProseLinks();
     renderSubEntries();
     updateNavigation();
@@ -5481,6 +6603,17 @@ $('.ww-delete-entry-cascade').onclick = () => handleDeleteEntry('cascade');
   $('.ww-exit-guest').onclick = () => guestMode(false);
   $('.ww-entry-settings').onclick = () => {
     if (page && pages[world]?.[page]) openEntryDialog(pages[world][page].id);
+  };
+  $('.ww-toggle-visibility').onclick = () => {
+    if (guest || !page || !pages[world]?.[page]) return;
+    const entry = pages[world][page];
+    const next = WikiDomain.normalizeVisibility(entry.visibility) === 'draft' ? 'public' : 'draft';
+    entry.visibility = next;
+    syncVisibilityControls();
+    updateNavigation();
+    renderSubEntries();
+    persist();
+    announce(next === 'draft' ? '已转为草稿（公开站与默认分享将隐藏此词条及下级）。' : '已设为公开。');
   };
   $('.ww-add-sub-entry').onclick = () => {
     if (page && pages[world]?.[page]) create('page', { parentId: pages[world][page].id });
@@ -5534,6 +6667,7 @@ $('.ww-delete-entry-cascade').onclick = () => handleDeleteEntry('cascade');
     $('.ww-create-title').textContent = type === 'world' ? '创建亚空间' : '新建词条';
     $('.ww-create-kind-wrap').hidden = type === 'world';
     $('.ww-create-parent').hidden = type === 'world';
+    $('.ww-create-visibility').hidden = type === 'world';
     createThemeWrap.hidden = type !== 'world';
     $('.ww-create-hint').textContent =
       type === 'world'
@@ -5545,6 +6679,9 @@ $('.ww-delete-entry-cascade').onclick = () => handleDeleteEntry('cascade');
       fillParentOptions($('#ww-parent'));
       const defaultParent = prefill.parentId !== undefined ? prefill.parentId || '' : pages[world]?.[page]?.id || '';
       $('#ww-parent').value = defaultParent;
+      const parentEntry = defaultParent ? entryById(defaultParent) : null;
+      $('#ww-create-visibility').value =
+        prefill.visibility || (isEntryEffectivelyDraft(parentEntry) ? 'draft' : 'public');
       $('#ww-kind').value = prefill.category || '词条';
       $('#ww-categories').replaceChildren(
         ...[...new Set(entries().map(e => e.category).filter(Boolean))].map(name => new Option(name, name))
@@ -5596,6 +6733,7 @@ $('.ww-delete-entry-cascade').onclick = () => handleDeleteEntry('cascade');
         position: 0,
         html: '<p>在这里记录「' + escapeText(name) + '」的世界观设定。</p>',
         category: '词条',
+        visibility: 'public',
         info: WikiDomain.defaultInfo(title),
       };
       $('#ww-world').add(new Option(name, name));
@@ -5615,6 +6753,7 @@ $('.ww-delete-entry-cascade').onclick = () => handleDeleteEntry('cascade');
       }
       const parentId = $('#ww-parent').value || null;
       const category = ($('#ww-kind').value.trim() || '词条').slice(0, 100);
+      const visibility = WikiDomain.normalizeVisibility($('#ww-create-visibility').value);
       pages[world][name] = {
         id: WikiDomain.id(),
         title: name,
@@ -5622,6 +6761,7 @@ $('.ww-delete-entry-cascade').onclick = () => handleDeleteEntry('cascade');
         position: WikiDomain.children(entries(), parentId).length,
         html: '<p>写下关于“' + escapeText(name) + '”的设定。</p>',
         category,
+        visibility,
         info: WikiDomain.defaultInfo(name, category),
       };
       if (parentId) collapsedEntries.delete(parentId);
@@ -5715,21 +6855,49 @@ $('.ww-delete-entry-cascade').onclick = () => handleDeleteEntry('cascade');
   };
 
   // Rich-text editing commands, selection & clean paste
+  function markProseDirty(immediate = false) {
+    dirty = true;
+    clearTimeout(saveTimer);
+    if (isGitHubMode) {
+      storageStatus('有未发布更改（按 Ctrl+S 或点“保存并发布”）', 'saving');
+      $('.ww-save-status').textContent = '编辑中 · 未发布（Ctrl+S）';
+      return;
+    }
+    $('.ww-save-status').textContent = '编辑中 · 自动保存';
+    storageStatus('有未保存更改…', 'saving');
+    if (immediate) persist();
+    else saveTimer = setTimeout(persist, 450);
+  }
+
   function rememberSelection() {
     const sel = window.getSelection();
     if (sel.rangeCount && prose.contains(sel.anchorNode)) {
       range = sel.getRangeAt(0).cloneRange();
     }
     syncToolbarState();
+    syncTableBar();
   }
 
-  prose.addEventListener('keyup', rememberSelection);
-  prose.addEventListener('mouseup', rememberSelection);
+  prose.addEventListener('keyup', () => {
+    rememberSelection();
+    detectWikiLinkContext();
+  });
+  prose.addEventListener('mouseup', () => {
+    rememberSelection();
+    detectWikiLinkContext();
+  });
   document.addEventListener('selectionchange', () => {
-    if (editing && document.activeElement === prose) syncToolbarState();
+    if (editing && (document.activeElement === prose || prose.contains(window.getSelection()?.anchorNode))) {
+      syncToolbarState();
+      syncTableBar();
+    }
   });
   prose.addEventListener('input', () => {
-    $('.ww-save-status').textContent = '编辑中 · 自动保存';
+    $('.ww-save-status').textContent = isGitHubMode ? '编辑中 · 未发布（Ctrl+S）' : '编辑中 · 自动保存';
+    if (selectedImg && (!selectedImg.isConnected || !prose.contains(selectedImg))) deselectImage();
+    else if (selectedImg) positionImgResizer();
+    detectWikiLinkContext();
+    syncTableBar();
   });
 
   function insertImageFile(file) {
@@ -5745,12 +6913,35 @@ $('.ww-delete-entry-cascade').onclick = () => handleDeleteEntry('cascade');
     const targetWorld = world;
     const targetPage = page;
     const reader = new FileReader();
-    reader.onload = () => {
-      if (targetWorld !== world || targetPage !== page || !editing) return;
-      command('insertImage', reader.result);
-      dirty = true;
-      persist();
-      announce('图片已插入并随正文保存。');
+    reader.onload = async () => {
+      try {
+        const assetRef = await repository.prepareAssetFromDataUrl(reader.result);
+        if (targetWorld !== world || targetPage !== page || !editing) return;
+        const img = document.createElement('img');
+        const normRef = normalizeAssetRef(assetRef);
+        if (normRef) {
+          img.dataset.asset = normRef;
+          img.src = repository.resolveAssetDisplayUrl(normRef);
+        } else {
+          img.src = assetRef;
+        }
+        const altBase = String(file.name || '').replace(/\.[^.]+$/, '').slice(0, 80);
+        if (altBase) img.alt = altBase;
+        command('insertHTML', img.outerHTML);
+        hydrateAssetImages(prose);
+        dirty = true;
+        saveCurrent();
+        if (isGitHubMode) {
+          storageStatus('有未发布更改（按 Ctrl+S 或点“保存并发布”）', 'saving');
+          $('.ww-save-status').textContent = '编辑中 · 未发布（Ctrl+S）';
+          announce('图片已插入，点击“保存并发布”将自动拆分提交。');
+        } else {
+          persist();
+          announce('图片已插入并随正文保存。');
+        }
+      } catch (error) {
+        announce(error.message || '图片插入失败，请重试。', true);
+      }
     };
     reader.onerror = () => announce('图片读取失败，请重试。', true);
     reader.readAsDataURL(file);
@@ -5760,6 +6951,13 @@ $('.ww-delete-entry-cascade').onclick = () => handleDeleteEntry('cascade');
     if (!editing) return;
     const dt = e.clipboardData;
     if (!dt) return;
+    const sel = window.getSelection();
+    const anchorEl = sel?.anchorNode?.nodeType === 1 ? sel.anchorNode : sel?.anchorNode?.parentElement;
+    if (anchorEl?.closest?.('pre, code')) {
+      e.preventDefault();
+      document.execCommand('insertText', false, dt.getData('text/plain'));
+      return;
+    }
     const imageItem = Array.from(dt.items || []).find(item => /^image\/(png|jpeg|webp|gif)$/.test(item.type));
     if (imageItem) {
       e.preventDefault();
@@ -5815,6 +7013,646 @@ $('.ww-delete-entry-cascade').onclick = () => handleDeleteEntry('cascade');
   };
   $('.ww-insert-hr').onmousedown = e => e.preventDefault();
   $('.ww-insert-hr').onclick = () => command('insertHorizontalRule');
+
+  // Helper: insert block nodes cleanly at caret (avoids wrapping <pre>/<table> inside empty <p>)
+  function insertBlocksAtSelection(nodes, focusNode = null, collapseStart = true) {
+    if (!editing) return;
+    restore();
+    const sel = window.getSelection();
+    if (!sel.rangeCount) return;
+    const r = sel.getRangeAt(0);
+    r.deleteContents();
+    const anchorEl = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
+    const emptyPara = anchorEl?.closest?.('p');
+    if (
+      emptyPara &&
+      emptyPara.parentElement === prose &&
+      !emptyPara.textContent.trim() &&
+      !emptyPara.querySelector('img')
+    ) {
+      emptyPara.replaceWith(...nodes);
+    } else {
+      for (let i = nodes.length - 1; i >= 0; i--) {
+        r.insertNode(nodes[i]);
+      }
+    }
+    if (focusNode) {
+      const next = document.createRange();
+      next.selectNodeContents(focusNode);
+      if (collapseStart) next.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(next);
+    }
+    rememberSelection();
+    markProseDirty();
+  }
+
+  // Inline code & code block tools
+  $('.ww-insert-inline-code').onmousedown = e => e.preventDefault();
+  $('.ww-insert-inline-code').onclick = () => {
+    if (!editing) return;
+    restore();
+    const sel = window.getSelection();
+    if (!sel.rangeCount) return;
+    const anchorEl = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+    const existingCode = anchorEl?.closest?.('code');
+    if (existingCode && prose.contains(existingCode) && !existingCode.closest('pre')) {
+      const textNode = document.createTextNode(existingCode.textContent);
+      existingCode.replaceWith(textNode);
+      const r = document.createRange();
+      r.selectNodeContents(textNode);
+      r.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(r);
+      rememberSelection();
+      markProseDirty();
+      return;
+    }
+    const selected = sel.toString();
+    const code = document.createElement('code');
+    code.textContent = selected || '代码';
+    const space = document.createTextNode(' ');
+    const r = sel.getRangeAt(0);
+    r.deleteContents();
+    r.insertNode(space);
+    r.insertNode(code);
+    const next = document.createRange();
+    if (selected) {
+      next.setStart(space, 1);
+      next.collapse(true);
+    } else {
+      next.selectNodeContents(code);
+    }
+    sel.removeAllRanges();
+    sel.addRange(next);
+    rememberSelection();
+    markProseDirty();
+  };
+
+  $('.ww-insert-code-block').onmousedown = e => e.preventDefault();
+  $('.ww-insert-code-block').onclick = () => {
+    if (!editing) return;
+    restore();
+    const sel = window.getSelection();
+    const selected = sel?.toString() || '';
+    const pre = document.createElement('pre');
+    const code = document.createElement('code');
+    code.textContent = selected || '// 在此输入代码';
+    pre.append(code);
+    const after = document.createElement('p');
+    after.append(document.createElement('br'));
+    insertBlocksAtSelection([pre, after], code, false);
+  };
+
+  // Table insertion dialog & contextual row/column toolbar
+  const tableDialog = $('.ww-table-dialog');
+  const tableBar = $('.ww-table-bar');
+  let activeTableCell = null;
+  setupBackdropClose(tableDialog);
+  $('.ww-close-table').onclick = () => tableDialog.close();
+  $('.ww-cancel-table').onclick = () => tableDialog.close();
+
+  $('.ww-insert-table').onmousedown = e => e.preventDefault();
+  $('.ww-insert-table').onclick = () => {
+    if (!editing) return;
+    rememberSelection();
+    $('#ww-table-rows').value = '3';
+    $('#ww-table-cols').value = '3';
+    $('#ww-table-header').checked = true;
+    tableDialog.showModal();
+    $('#ww-table-rows').focus();
+  };
+
+  $('.ww-table-form').onsubmit = e => {
+    e.preventDefault();
+    const rows = Math.max(1, Math.min(20, parseInt($('#ww-table-rows').value, 10) || 3));
+    const cols = Math.max(1, Math.min(10, parseInt($('#ww-table-cols').value, 10) || 3));
+    const hasHeader = $('#ww-table-header').checked;
+    const table = document.createElement('table');
+    let firstCell = null;
+    if (hasHeader) {
+      const thead = document.createElement('thead');
+      const tr = document.createElement('tr');
+      for (let c = 0; c < cols; c++) {
+        const th = document.createElement('th');
+        th.textContent = '列 ' + (c + 1);
+        if (!firstCell) firstCell = th;
+        tr.append(th);
+      }
+      thead.append(tr);
+      table.append(thead);
+    }
+    const tbody = document.createElement('tbody');
+    const bodyRows = hasHeader ? Math.max(1, rows - 1) : rows;
+    for (let r = 0; r < bodyRows; r++) {
+      const tr = document.createElement('tr');
+      for (let c = 0; c < cols; c++) {
+        const td = document.createElement('td');
+        td.append(document.createElement('br'));
+        if (!firstCell) firstCell = td;
+        tr.append(td);
+      }
+      tbody.append(tr);
+    }
+    table.append(tbody);
+    const after = document.createElement('p');
+    after.append(document.createElement('br'));
+    tableDialog.close();
+    insertBlocksAtSelection([table, after], firstCell, !hasHeader);
+    syncTableBar();
+  };
+
+  function hideTableBar() {
+    if (tableBar) tableBar.hidden = true;
+    activeTableCell = null;
+  }
+
+  function syncTableBar() {
+    if (!tableBar || !editing) {
+      hideTableBar();
+      return;
+    }
+    const sel = window.getSelection();
+    if (!sel?.rangeCount) {
+      hideTableBar();
+      return;
+    }
+    const anchorEl = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+    const cell = anchorEl?.closest?.('td, th');
+    const table = cell?.closest?.('table');
+    if (!cell || !table || !prose.contains(table)) {
+      hideTableBar();
+      return;
+    }
+    activeTableCell = cell;
+    tableBar.hidden = false;
+    const tr = table.getBoundingClientRect();
+    const barRect = tableBar.getBoundingClientRect();
+    const x = Math.max(8, Math.min(tr.left, window.innerWidth - barRect.width - 8));
+    let y = tr.top - barRect.height - 8;
+    if (y < 8) y = Math.min(window.innerHeight - barRect.height - 8, tr.bottom + 8);
+    tableBar.style.left = x + 'px';
+    tableBar.style.top = y + 'px';
+  }
+
+  function focusTableCell(cell) {
+    if (!cell) return;
+    const sel = window.getSelection();
+    const r = document.createRange();
+    r.selectNodeContents(cell);
+    r.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(r);
+    rememberSelection();
+  }
+
+  function makeTableRow(colCount, cellTag = 'td') {
+    const tr = document.createElement('tr');
+    for (let i = 0; i < colCount; i++) {
+      const cell = document.createElement(cellTag);
+      cell.append(document.createElement('br'));
+      tr.append(cell);
+    }
+    return tr;
+  }
+
+  tableBar.addEventListener('mousedown', e => {
+    if (e.target.closest('button')) e.preventDefault();
+  });
+  tableBar.addEventListener('click', e => {
+    const btn = e.target.closest('[data-table-op]');
+    if (!btn || !activeTableCell || !prose.contains(activeTableCell)) return;
+    const op = btn.dataset.tableOp;
+    const cell = activeTableCell;
+    const tr = cell.closest('tr');
+    const table = cell.closest('table');
+    if (!tr || !table) return;
+    const colIdx = cell.cellIndex;
+    const colCount = tr.cells.length;
+    const inThead = tr.parentElement?.tagName === 'THEAD';
+
+    if (op === 'row-above' || op === 'row-below') {
+      if (inThead && op === 'row-below') {
+        let tbody = table.querySelector('tbody');
+        if (!tbody) {
+          tbody = document.createElement('tbody');
+          table.append(tbody);
+        }
+        const newRow = makeTableRow(colCount, 'td');
+        tbody.insertBefore(newRow, tbody.firstChild);
+        focusTableCell(newRow.cells[Math.min(colIdx, colCount - 1)]);
+      } else {
+        const newRow = makeTableRow(colCount, inThead ? 'th' : 'td');
+        tr.parentElement.insertBefore(newRow, op === 'row-above' ? tr : tr.nextSibling);
+        focusTableCell(newRow.cells[Math.min(colIdx, colCount - 1)]);
+      }
+    } else if (op === 'col-left' || op === 'col-right') {
+      const insertAt = op === 'col-left' ? colIdx : colIdx + 1;
+      for (const row of [...table.rows]) {
+        const tag = row.parentElement?.tagName === 'THEAD' ? 'th' : 'td';
+        const newCell = document.createElement(tag);
+        newCell.append(document.createElement('br'));
+        row.insertBefore(newCell, row.cells[insertAt] || null);
+      }
+      focusTableCell(tr.cells[insertAt] || tr.cells[tr.cells.length - 1]);
+    } else if (op === 'del-row') {
+      if (table.rows.length <= 1) {
+        table.remove();
+        hideTableBar();
+        prose.focus();
+      } else {
+        const allRows = [...table.rows];
+        const rowIdx = allRows.indexOf(tr);
+        const fallbackRow = allRows[rowIdx + 1] || allRows[rowIdx - 1];
+        tr.remove();
+        focusTableCell(fallbackRow?.cells[Math.min(colIdx, (fallbackRow?.cells.length || 1) - 1)]);
+      }
+    } else if (op === 'del-col') {
+      if (colCount <= 1) {
+        table.remove();
+        hideTableBar();
+        prose.focus();
+      } else {
+        for (const row of [...table.rows]) {
+          row.cells[colIdx]?.remove();
+        }
+        focusTableCell(tr.cells[Math.min(colIdx, tr.cells.length - 1)]);
+      }
+    } else if (op === 'del-table') {
+      table.remove();
+      hideTableBar();
+      prose.focus();
+    }
+    syncTableBar();
+    markProseDirty();
+  });
+
+  // [[ Wiki-link live autocomplete
+  const wikiLinkPopup = $('.ww-wikilink-popup');
+  let wikiLinkCtx = null;
+  let wikiLinkItems = [];
+  let wikiLinkSelected = 0;
+
+  function hideWikiLinkPopup() {
+    if (wikiLinkPopup) {
+      wikiLinkPopup.hidden = true;
+      wikiLinkPopup.replaceChildren();
+    }
+    wikiLinkCtx = null;
+    wikiLinkItems = [];
+    wikiLinkSelected = 0;
+  }
+
+  function createWikiLinkElement(title) {
+    const link = document.createElement('a');
+    link.href = '#';
+    link.textContent = title;
+    link.dataset.entry = title;
+    if (pages[world]?.[title]) {
+      link.dataset.entryId = pages[world][title].id;
+    } else {
+      link.classList.add('ww-missing-link');
+      link.title = '词条尚未创建，点击可立即新建';
+    }
+    return link;
+  }
+
+  function replaceRangeWithWikiLink(node, startOffset, endOffset, title) {
+    const r = document.createRange();
+    r.setStart(node, startOffset);
+    r.setEnd(node, endOffset);
+    r.deleteContents();
+    const link = createWikiLinkElement(title);
+    const space = document.createTextNode(' ');
+    r.insertNode(space);
+    r.insertNode(link);
+    const sel = window.getSelection();
+    const caret = document.createRange();
+    caret.setStart(space, 1);
+    caret.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(caret);
+    hideWikiLinkPopup();
+    decorateProseLinks();
+    rememberSelection();
+    markProseDirty();
+  }
+
+  function commitWikiLink(title) {
+    if (!wikiLinkCtx || !title) return;
+    const { node, startOffset, endOffset } = wikiLinkCtx;
+    if (!node.isConnected) {
+      hideWikiLinkPopup();
+      return;
+    }
+    const after = node.nodeValue.slice(endOffset);
+    let consumeRight = 0;
+    if (after.startsWith(']]')) consumeRight = 2;
+    else if (after.startsWith(']')) consumeRight = 1;
+    replaceRangeWithWikiLink(node, startOffset, endOffset + consumeRight, title);
+  }
+
+  function renderWikiLinkPopup(rect) {
+    wikiLinkPopup.replaceChildren();
+    if (!wikiLinkItems.length) {
+      wikiLinkPopup.append(element('div', 'ww-wikilink-empty', '输入词条名建立站内链接…'));
+    } else {
+      wikiLinkItems.forEach((item, idx) => {
+        const btn = element('button', 'ww-wikilink-item' + (idx === wikiLinkSelected ? ' is-selected' : ''));
+        btn.type = 'button';
+        btn.setAttribute('role', 'option');
+        btn.setAttribute('aria-selected', String(idx === wikiLinkSelected));
+        const label = item.kind === 'create' ? `＋ 引用待建词条「${item.title}」` : item.title;
+        btn.append(
+          element('span', '', label),
+          element('span', 'ww-wikilink-meta', item.kind === 'create' ? '红链' : item.category || '词条')
+        );
+        btn.onmousedown = e => {
+          e.preventDefault();
+          commitWikiLink(item.title);
+        };
+        btn.onmouseenter = () => {
+          wikiLinkSelected = idx;
+          wikiLinkPopup.querySelectorAll('.is-selected').forEach(el => el.classList.remove('is-selected'));
+          btn.classList.add('is-selected');
+        };
+        wikiLinkPopup.append(btn);
+      });
+    }
+    wikiLinkPopup.hidden = false;
+    const box = wikiLinkPopup.getBoundingClientRect();
+    const x = Math.max(8, Math.min(rect.left, window.innerWidth - box.width - 8));
+    let y = rect.bottom + 6;
+    if (y + box.height > window.innerHeight - 10) {
+      y = Math.max(8, rect.top - box.height - 6);
+    }
+    wikiLinkPopup.style.left = x + 'px';
+    wikiLinkPopup.style.top = y + 'px';
+  }
+
+  function detectWikiLinkContext() {
+    if (!editing) {
+      hideWikiLinkPopup();
+      return;
+    }
+    const sel = window.getSelection();
+    if (!sel?.rangeCount || !sel.isCollapsed) {
+      hideWikiLinkPopup();
+      return;
+    }
+    const node = sel.anchorNode;
+    if (!node || node.nodeType !== Node.TEXT_NODE || !prose.contains(node)) {
+      hideWikiLinkPopup();
+      return;
+    }
+    if (node.parentElement?.closest?.('pre, code, a')) {
+      hideWikiLinkPopup();
+      return;
+    }
+    const offset = sel.anchorOffset;
+    const before = node.nodeValue.slice(0, offset);
+
+    // Auto-convert completed [[词条名]] when closing brackets are typed.
+    const closedMatch = /\[\[([^\]\[\n]{1,100})\]\]$/.exec(before);
+    if (closedMatch) {
+      const targetName = closedMatch[1].trim();
+      if (safeName(targetName) && !/[:/]/.test(targetName)) {
+        replaceRangeWithWikiLink(node, closedMatch.index, offset, targetName);
+        return;
+      }
+    }
+
+    const openMatch = /\[\[([^\]\[\n]{0,60})$/.exec(before);
+    if (!openMatch) {
+      hideWikiLinkPopup();
+      return;
+    }
+    const query = openMatch[1];
+    const qNorm = WikiSearch.normalizeText(query.trim());
+    const all = entries();
+    const matched = all
+      .filter(e => !qNorm || WikiSearch.normalizeText(e.title).includes(qNorm))
+      .sort((a, b) => {
+        if (!qNorm) return a.title.localeCompare(b.title, 'zh-CN');
+        const an = WikiSearch.normalizeText(a.title);
+        const bn = WikiSearch.normalizeText(b.title);
+        const ap = an.startsWith(qNorm) ? 0 : 1;
+        const bp = bn.startsWith(qNorm) ? 0 : 1;
+        return ap - bp || an.localeCompare(bn, 'zh-CN');
+      })
+      .slice(0, 10)
+      .map(e => ({ kind: 'entry', title: e.title, category: e.category }));
+
+    const trimmed = query.trim();
+    if (trimmed && safeName(trimmed) && !/[:/]/.test(trimmed) && !Object.hasOwn(pages[world] || {}, trimmed)) {
+      matched.push({ kind: 'create', title: trimmed });
+    }
+
+    wikiLinkCtx = { node, startOffset: openMatch.index, endOffset: offset };
+    wikiLinkItems = matched;
+    if (wikiLinkSelected >= wikiLinkItems.length) wikiLinkSelected = 0;
+
+    const caretRange = document.createRange();
+    caretRange.setStart(node, Math.max(0, offset - 1));
+    caretRange.setEnd(node, offset);
+    let rect = caretRange.getBoundingClientRect();
+    if (!rect || (!rect.width && !rect.height)) {
+      rect = node.parentElement?.getBoundingClientRect() || prose.getBoundingClientRect();
+    }
+    renderWikiLinkPopup(rect);
+  }
+
+  // Image click-to-select & drag-to-resize overlay
+  const imgResizer = $('.ww-img-resizer');
+  const imgSizeLabel = $('.ww-img-resizer-size');
+  const imgHandle = $('.ww-img-resizer-handle');
+  const imgBar = $('.ww-img-resizer-bar');
+  let selectedImg = null;
+  let imgDrag = null;
+
+  function deselectImage() {
+    selectedImg = null;
+    imgDrag = null;
+    if (imgResizer) imgResizer.hidden = true;
+  }
+
+  function positionImgResizer() {
+    if (!imgResizer || !editing || !selectedImg || !selectedImg.isConnected || !prose.contains(selectedImg)) {
+      deselectImage();
+      return;
+    }
+    const r = selectedImg.getBoundingClientRect();
+    imgResizer.hidden = false;
+    imgResizer.style.left = r.left + 'px';
+    imgResizer.style.top = r.top + 'px';
+    imgResizer.style.width = r.width + 'px';
+    imgResizer.style.height = r.height + 'px';
+    const maxW = Math.max(1, prose.clientWidth - 40);
+    const pct = Math.min(100, Math.round((r.width / maxW) * 100));
+    imgSizeLabel.textContent = `${Math.round(r.width)}px · ${pct}%`;
+    if (imgBar) {
+      imgBar.style.top = r.top < 46 ? 'calc(100% + 6px)' : '-36px';
+    }
+  }
+
+  function selectImage(img) {
+    selectedImg = img;
+    positionImgResizer();
+  }
+
+  prose.addEventListener('click', e => {
+    if (!editing) return;
+    if (e.target.tagName === 'IMG' && prose.contains(e.target)) {
+      selectImage(e.target);
+    } else {
+      deselectImage();
+    }
+  });
+
+  if (imgHandle) {
+    imgHandle.addEventListener('pointerdown', e => {
+      if (!editing || !selectedImg) return;
+      e.preventDefault();
+      e.stopPropagation();
+      imgHandle.setPointerCapture(e.pointerId);
+      imgDrag = { startX: e.clientX, startW: selectedImg.getBoundingClientRect().width };
+    });
+    imgHandle.addEventListener('pointermove', e => {
+      if (!imgDrag || !selectedImg) return;
+      const maxW = Math.max(120, prose.clientWidth - 40);
+      const nextW = Math.max(80, Math.min(maxW, imgDrag.startW + (e.clientX - imgDrag.startX)));
+      selectedImg.style.width = Math.round(nextW) + 'px';
+      positionImgResizer();
+    });
+    const finishImgDrag = () => {
+      if (!imgDrag) return;
+      imgDrag = null;
+      markProseDirty();
+    };
+    imgHandle.addEventListener('pointerup', finishImgDrag);
+    imgHandle.addEventListener('pointercancel', finishImgDrag);
+  }
+
+  if (imgBar) {
+    imgBar.addEventListener('mousedown', e => {
+      if (e.target.closest('button')) e.preventDefault();
+    });
+    imgBar.addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if (!btn || !selectedImg || !prose.contains(selectedImg)) return;
+      if (btn.dataset.imgWidth) {
+        const w = btn.dataset.imgWidth;
+        if (w === 'auto') {
+          selectedImg.style.removeProperty('width');
+          if (!selectedImg.getAttribute('style')?.trim()) selectedImg.removeAttribute('style');
+        } else {
+          selectedImg.style.width = w;
+        }
+        positionImgResizer();
+        markProseDirty();
+      } else if (btn.dataset.imgAction === 'alt') {
+        const next = prompt('图片说明（alt 文本）', selectedImg.alt || '');
+        if (next !== null) {
+          selectedImg.alt = next.trim().slice(0, 200);
+          markProseDirty();
+        }
+      } else if (btn.dataset.imgAction === 'delete') {
+        selectedImg.remove();
+        deselectImage();
+        markProseDirty();
+      }
+    });
+  }
+
+  // Editor keyboard ergonomics: [[ autocomplete, <pre> Enter/Tab, table Tab navigation
+  prose.addEventListener('keydown', e => {
+    if (!editing || e.isComposing || e.keyCode === 229) return;
+
+    if (!wikiLinkPopup.hidden && wikiLinkItems.length) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        wikiLinkSelected = (wikiLinkSelected + 1) % wikiLinkItems.length;
+        wikiLinkPopup.querySelectorAll('.ww-wikilink-item').forEach((el, i) => {
+          el.classList.toggle('is-selected', i === wikiLinkSelected);
+          el.setAttribute('aria-selected', String(i === wikiLinkSelected));
+        });
+        wikiLinkPopup.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        wikiLinkSelected = (wikiLinkSelected - 1 + wikiLinkItems.length) % wikiLinkItems.length;
+        wikiLinkPopup.querySelectorAll('.ww-wikilink-item').forEach((el, i) => {
+          el.classList.toggle('is-selected', i === wikiLinkSelected);
+          el.setAttribute('aria-selected', String(i === wikiLinkSelected));
+        });
+        wikiLinkPopup.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        commitWikiLink(wikiLinkItems[wikiLinkSelected].title);
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        hideWikiLinkPopup();
+        return;
+      }
+    }
+
+    const sel = window.getSelection();
+    if (!sel?.rangeCount) return;
+    const anchorEl = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+
+    const pre = anchorEl?.closest?.('pre');
+    if (pre && prose.contains(pre)) {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        document.execCommand('insertText', false, '  ');
+        return;
+      }
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || e.shiftKey)) {
+        e.preventDefault();
+        const p = document.createElement('p');
+        p.append(document.createElement('br'));
+        pre.insertAdjacentElement('afterend', p);
+        const r = document.createRange();
+        r.setStart(p, 0);
+        r.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(r);
+        rememberSelection();
+        markProseDirty();
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.execCommand('insertText', false, '\n');
+        return;
+      }
+    }
+
+    const cell = anchorEl?.closest?.('td, th');
+    const table = cell?.closest?.('table');
+    if (cell && table && prose.contains(table) && e.key === 'Tab') {
+      e.preventDefault();
+      const cells = Array.from(table.querySelectorAll('th, td'));
+      const idx = cells.indexOf(cell);
+      if (e.shiftKey) {
+        if (idx > 0) focusTableCell(cells[idx - 1]);
+      } else if (idx >= 0 && idx < cells.length - 1) {
+        focusTableCell(cells[idx + 1]);
+      } else {
+        const tbody = table.querySelector('tbody') || table;
+        const newRow = makeTableRow(cell.closest('tr')?.cells.length || 1, 'td');
+        tbody.append(newRow);
+        focusTableCell(newRow.cells[0]);
+        syncTableBar();
+        markProseDirty();
+      }
+    }
+  });
 
   // Insert Link Dialog with Autocomplete
   const linkDialog = $('.ww-link-dialog');
@@ -5942,7 +7780,13 @@ $('.ww-delete-entry-cascade').onclick = () => handleDeleteEntry('cascade');
     const figure = element('figure', 'ww-info-picture');
     if (info.image) {
       const img = element('img');
-      img.src = info.image;
+      const normRef = normalizeAssetRef(info.image);
+      if (normRef) {
+        img.dataset.asset = normRef;
+        img.src = repository.resolveAssetDisplayUrl(normRef);
+      } else {
+        img.src = info.image;
+      }
       img.alt = info.caption || info.title || name;
       figure.append(img);
     } else if (info.illustration) {
@@ -5961,6 +7805,7 @@ $('.ww-delete-entry-cascade').onclick = () => handleDeleteEntry('cascade');
     }
     if (info.caption) figure.append(element('figcaption', '', info.caption));
     container.append(figure);
+    hydrateAssetImages(container);
 
     const fields = preview ? info.fields.slice(0, 5) : info.fields;
     if (fields.length) {
@@ -6062,8 +7907,20 @@ $('.ww-delete-entry-cascade').onclick = () => handleDeleteEntry('cascade');
   function renderDraftImage() {
     const img = $('.ww-info-image-preview');
     img.hidden = !infoDraft.image;
-    if (infoDraft.image) img.src = infoDraft.image;
-    else img.removeAttribute('src');
+    if (infoDraft.image) {
+      const normRef = normalizeAssetRef(infoDraft.image);
+      if (normRef) {
+        img.dataset.asset = normRef;
+        img.src = repository.resolveAssetDisplayUrl(normRef);
+      } else {
+        img.removeAttribute('data-asset');
+        img.src = infoDraft.image;
+      }
+      hydrateAssetImages(img.parentElement);
+    } else {
+      img.removeAttribute('data-asset');
+      img.removeAttribute('src');
+    }
     $('.ww-info-image-status span').textContent = infoDraft.image
       ? '已选择图片'
       : infoDraft.illustration
@@ -6143,12 +8000,19 @@ $('.ww-delete-entry-cascade').onclick = () => handleDeleteEntry('cascade');
       if (token !== imageReadId || !infoDraft) return;
       const image = new Image();
       image.onerror = failed;
-      image.onload = () => {
+      image.onload = async () => {
         if (token !== imageReadId || !infoDraft) return;
-        infoDraft.image = reader.result;
-        infoDraft.illustration = false;
-        $('.ww-save-info').disabled = false;
-        renderDraftImage();
+        try {
+          const assetRef = await repository.prepareAssetFromDataUrl(reader.result);
+          if (token !== imageReadId || !infoDraft) return;
+          infoDraft.image = assetRef;
+          infoDraft.illustration = false;
+          renderDraftImage();
+        } catch (err) {
+          error.textContent = err.message || '图片处理失败，请重试。';
+        } finally {
+          if (token === imageReadId) $('.ww-save-info').disabled = false;
+        }
       };
       image.src = reader.result;
     };
@@ -6225,9 +8089,30 @@ $('.ww-delete-entry-cascade').onclick = () => handleDeleteEntry('cascade');
   root.addEventListener('focusout', e => {
     if (e.target.closest('a[data-entry]')) hideInfoPreview();
   });
-  window.addEventListener('scroll', hideInfoPreview, true);
-  window.addEventListener('resize', hideInfoPreview);
-  window.addEventListener('blur', hideInfoPreview);
+  window.addEventListener(
+    'scroll',
+    () => {
+      hideInfoPreview();
+      hideWikiLinkPopup();
+      if (editing) {
+        syncTableBar();
+        if (selectedImg) positionImgResizer();
+      }
+    },
+    true
+  );
+  window.addEventListener('resize', () => {
+    hideInfoPreview();
+    hideWikiLinkPopup();
+    if (editing) {
+      syncTableBar();
+      if (selectedImg) positionImgResizer();
+    }
+  });
+  window.addEventListener('blur', () => {
+    hideInfoPreview();
+    hideWikiLinkPopup();
+  });
 
   // Theme Dialog
   const themeDialog = $('.ww-theme-dialog');
@@ -6293,20 +8178,28 @@ $('.ww-delete-entry-cascade').onclick = () => handleDeleteEntry('cascade');
   setupBackdropClose(searchDialog);
   $('.ww-close-export-btn').onclick = () => shareDialog.close();
 
-  // Global keyboard shortcuts
+  // Global keyboard shortcuts & overlay dismissal
+  root.addEventListener('pointerdown', e => {
+    if (!editing) return;
+    if (!e.target.closest('.ww-wikilink-popup')) hideWikiLinkPopup();
+    if (!e.target.closest('.ww-img-resizer, #ww-prose img')) deselectImage();
+  });
+
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       hideInfoPreview();
+      hideWikiLinkPopup();
+      deselectImage();
       if (root.classList.contains('is-drawer-open')) setDrawer(false);
     }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-      if (editing) {
+      if (editing || (isGitHubMode && dirty)) {
         e.preventDefault();
         clearTimeout(saveTimer);
         saveCurrent();
         persist();
-        $('.ww-save-status').textContent = '已保存 · 继续编辑中';
-        announce('正文已保存。');
+        if (editing) $('.ww-save-status').textContent = '已保存 · 继续编辑中';
+        announce(isGitHubMode ? '正在提交并发布到 GitHub…' : '正文已保存。');
       }
     }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {

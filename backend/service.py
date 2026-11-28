@@ -10,6 +10,7 @@ class ValidationError(ValueError):
 _ID_RE = re.compile(r'[A-Za-z0-9_-]{1,100}')
 _HEX_COLOR_RE = re.compile(r'#[0-9a-fA-F]{6}')
 _DATA_IMAGE_RE = re.compile(r'data:image/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=\s]+')
+_ASSET_PATH_RE = re.compile(r'assets/[0-9a-f]{64}\.(?:png|jpg|jpeg|webp|gif)')
 _FORBIDDEN_NAMES = frozenset({'__proto__', 'constructor', 'prototype'})
 
 
@@ -66,6 +67,8 @@ def validate_library(source):
             require(isinstance(html, str) and len(html) <= 20_000_000, '词条正文无效或过大。')
             category = entry.get('category')
             require(isinstance(category, str) and len(category) <= 100, '词条标签无效。')
+            visibility = entry.get('visibility', 'public')
+            require(visibility in ('public', 'draft'), '词条可见性无效。')
 
             info = entry.get('info')
             require(isinstance(info, dict) and isinstance(info.get('title'), str) and len(info['title']) <= 100, '资讯卡标题无效。')
@@ -75,7 +78,7 @@ def validate_library(source):
             require(
                 isinstance(image, str)
                 and len(image) <= 7_500_000
-                and (not image or bool(_DATA_IMAGE_RE.fullmatch(image))),
+                and (not image or bool(_DATA_IMAGE_RE.fullmatch(image)) or bool(_ASSET_PATH_RE.fullmatch(image))),
                 '图片格式无效。',
             )
             fields = info.get('fields')
@@ -99,6 +102,7 @@ def validate_library(source):
                 'parentId': parent_id,
                 'position': position,
                 'category': category,
+                'visibility': visibility,
                 'html': html,
                 'info': {
                     'title': info['title'],

@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS entries(
  category TEXT NOT NULL DEFAULT '词条',
  body_html TEXT NOT NULL DEFAULT '',
  info_json TEXT NOT NULL DEFAULT '{}',
+ visibility TEXT NOT NULL DEFAULT 'public' CHECK(visibility IN ('public','draft')),
  UNIQUE(id,world_id), UNIQUE(world_id,title),
  CHECK(parent_id IS NULL OR parent_id<>id),
  FOREIGN KEY(parent_id,world_id) REFERENCES entries(id,world_id) DEFERRABLE INITIALLY DEFERRED
@@ -25,3 +26,4 @@ CREATE TABLE IF NOT EXISTS info_fields(
  PRIMARY KEY(entry_id,position)
 );
 INSERT OR IGNORE INTO schema_migrations(version) VALUES(1);
+INSERT OR IGNORE INTO schema_migrations(version) VALUES(2);

@@ -6,3 +6,4 @@ dist/
 site/
 tests/share-tests.html
 tests/*.sqlite3*
+.wrangler/

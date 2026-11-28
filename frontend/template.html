@@ -14,6 +14,7 @@
         <kbd>Ctrl K</kbd>
       </button>
       <span class="ww-demo">本地百科 · 自动保存</span>
+      <a class="ww-deploy-status" target="_blank" rel="noopener noreferrer" hidden></a>
       <button class="ww-button ww-primary ww-gh-publish" type="button" hidden>保存并发布</button>
       <a class="ww-button ww-gh-reader-link" href="../" hidden>公开阅读站</a>
       <button class="ww-button ww-gh-logout" type="button" hidden>退出授权</button>
@@ -98,10 +99,11 @@
 
       <div class="ww-title-row">
         <div class="ww-title-meta">
-          <div class="ww-eyebrow">ENTRY ARCHIVE <span class="ww-category">角色档案</span></div>
+          <div class="ww-eyebrow">ENTRY ARCHIVE <span class="ww-category">角色档案</span> <span class="ww-draft-badge" hidden>草稿 · 仅编辑可见</span></div>
           <h1 class="ww-title">月见</h1>
         </div>
         <div class="ww-title-right">
+          <button class="ww-button ww-toggle-visibility" type="button" title="切换公开或草稿状态"><i data-lucide="globe" aria-hidden="true"></i><span>公开</span></button>
           <button class="ww-button ww-entry-settings" type="button" title="重命名、改标签、移动或删除词条"><i data-lucide="sliders-horizontal" aria-hidden="true"></i><span>管理词条</span></button>
           <span class="ww-seal" aria-hidden="true">月</span>
         </div>
@@ -140,6 +142,9 @@
         <span class="ww-tool-sep" aria-hidden="true"></span>
         <button class="ww-tool" data-command="insertUnorderedList" aria-label="无序列表" title="无序列表" type="button"><i data-lucide="list" aria-hidden="true"></i></button>
         <button class="ww-tool" data-command="insertOrderedList" aria-label="有序列表" title="有序列表" type="button"><i data-lucide="list-ordered" aria-hidden="true"></i></button>
+        <button class="ww-tool ww-insert-inline-code" aria-label="行内代码" title="行内代码" type="button"><i data-lucide="code" aria-hidden="true"></i></button>
+        <button class="ww-tool ww-insert-code-block" aria-label="插入代码块" title="插入代码块" type="button"><i data-lucide="file-code" aria-hidden="true"></i></button>
+        <button class="ww-tool ww-insert-table" aria-label="插入表格" title="插入表格" type="button"><i data-lucide="table" aria-hidden="true"></i></button>
         <button class="ww-tool ww-insert-spoiler" aria-label="插入折叠块" title="插入折叠设定块" type="button"><i data-lucide="chevrons-down-up" aria-hidden="true"></i></button>
         <button class="ww-tool ww-insert-hr" aria-label="插入分割线" title="插入分割线" type="button"><i data-lucide="minus" aria-hidden="true"></i></button>
         <span class="ww-tool-sep" aria-hidden="true"></span>
@@ -200,6 +205,13 @@
         <label for="ww-parent">上级词条</label>
         <select id="ww-parent" class="ww-field"></select>
       </div>
+      <div class="ww-field-group ww-create-visibility">
+        <label for="ww-create-visibility">可见性</label>
+        <select id="ww-create-visibility" class="ww-field">
+          <option value="public">公开（发布到公开阅读站与默认分享）</option>
+          <option value="draft">草稿（仅编辑端可见，不公开发布）</option>
+        </select>
+      </div>
       <div class="ww-field-group ww-create-theme" hidden>
         <label for="ww-create-theme-preset">亚空间主题色</label>
         <div class="ww-create-theme-row">
@@ -251,6 +263,13 @@
           <label for="ww-move-position">同级顺序</label>
           <select id="ww-move-position" class="ww-field"></select>
         </div>
+      </div>
+      <div class="ww-field-group">
+        <label for="ww-entry-visibility">可见性</label>
+        <select id="ww-entry-visibility" class="ww-field">
+          <option value="public">公开（在公开阅读站展示）</option>
+          <option value="draft">草稿（仅编辑端可见，含下级词条均不公开）</option>
+        </select>
       </div>
       <p class="ww-form-error ww-entry-error" role="alert"></p>
       <div class="ww-dialog-footer">
@@ -388,7 +407,11 @@
         </select>
       </div>
       <p class="ww-share-summary"></p>
-      <p class="ww-muted">所选范围的全部内容（含折叠设定块）都会打包进文件。分享文件是导出时的静态副本，后续修改需重新导出。</p>
+      <label class="ww-check-row">
+        <input id="ww-share-include-drafts" type="checkbox">
+        <span>包含草稿词条（默认仅导出公开词条）</span>
+      </label>
+      <p class="ww-muted">所选范围的公开内容（含折叠设定块）都会打包进文件。分享文件是导出时的静态副本，后续修改需重新导出。</p>
       <p class="ww-share-export-status" role="status"></p>
       <div class="ww-dialog-footer">
         <button type="button" class="ww-button ww-close-export-btn">关闭</button>
@@ -498,6 +521,60 @@
       </div>
     </div>
   </dialog>
+
+  <!-- Insert Table Dialog -->
+  <dialog class="ww-dialog ww-table-dialog" aria-labelledby="ww-table-heading">
+    <form class="ww-dialog-form ww-table-form">
+      <header>
+        <h2 id="ww-table-heading">插入表格</h2>
+        <button class="ww-tool ww-close-table" type="button" aria-label="关闭"><i data-lucide="x" aria-hidden="true"></i></button>
+      </header>
+      <div class="ww-field-row-2">
+        <div class="ww-field-group">
+          <label for="ww-table-rows">行数</label>
+          <input id="ww-table-rows" class="ww-field" type="number" min="1" max="20" value="3" required>
+        </div>
+        <div class="ww-field-group">
+          <label for="ww-table-cols">列数</label>
+          <input id="ww-table-cols" class="ww-field" type="number" min="1" max="10" value="3" required>
+        </div>
+      </div>
+      <label class="ww-check-row">
+        <input id="ww-table-header" type="checkbox" checked>
+        <span>包含表头行</span>
+      </label>
+      <div class="ww-dialog-footer">
+        <button type="button" class="ww-button ww-cancel-table">取消</button>
+        <button class="ww-button ww-primary" type="submit">插入表格</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Floating Editor Overlays (outside #ww-prose for zero DOM pollution) -->
+  <div class="ww-wikilink-popup" role="listbox" aria-label="词条链接联想" hidden></div>
+  <div class="ww-table-bar" role="toolbar" aria-label="表格行列操作" hidden>
+    <button type="button" class="ww-table-op" data-table-op="row-above">+ 上行</button>
+    <button type="button" class="ww-table-op" data-table-op="row-below">+ 下行</button>
+    <button type="button" class="ww-table-op" data-table-op="col-left">+ 左列</button>
+    <button type="button" class="ww-table-op" data-table-op="col-right">+ 右列</button>
+    <span class="ww-tool-sep" aria-hidden="true"></span>
+    <button type="button" class="ww-table-op is-danger" data-table-op="del-row">删行</button>
+    <button type="button" class="ww-table-op is-danger" data-table-op="del-col">删列</button>
+    <button type="button" class="ww-table-op is-danger" data-table-op="del-table">删表</button>
+  </div>
+  <div class="ww-img-resizer" hidden>
+    <div class="ww-img-resizer-bar" role="toolbar" aria-label="图片尺寸调整">
+      <button type="button" data-img-width="25%">25%</button>
+      <button type="button" data-img-width="50%">50%</button>
+      <button type="button" data-img-width="75%">75%</button>
+      <button type="button" data-img-width="100%">100%</button>
+      <button type="button" data-img-width="auto">原始</button>
+      <button type="button" data-img-action="alt">说明</button>
+      <button type="button" class="is-danger" data-img-action="delete">删除</button>
+    </div>
+    <span class="ww-img-resizer-size"></span>
+    <div class="ww-img-resizer-handle" title="拖拽调整图片宽度" aria-label="拖拽调整图片宽度"></div>
+  </div>
 
   <div class="ww-link-preview" id="ww-link-preview" role="tooltip" hidden></div>
   <input type="file" class="ww-image-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
