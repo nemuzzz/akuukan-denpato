@@ -325,10 +325,41 @@
           "visibility": "public"
         }
       ]
+    },
+    {
+      "id": "895a5957-9094-48c2-80af-d05e593979d3",
+      "name": "刻托斯之腹",
+      "theme": "#2b007a",
+      "entries": [
+        {
+          "id": "5894b396-d43a-4239-a593-427ec374099e",
+          "title": "序章",
+          "parentId": null,
+          "position": 0,
+          "html": "<p>在这里记录「刻托斯之腹」的世界观设定。</p>",
+          "category": "词条",
+          "info": {
+            "title": "序章",
+            "image": "",
+            "caption": "",
+            "illustration": false,
+            "fields": [
+              {
+                "label": "名称",
+                "value": "序章"
+              },
+              {
+                "label": "类型",
+                "value": "词条"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "active": {
-    "worldId": "1fa02071-6d03-4022-9f39-c20a1c7538c1",
-    "entryId": "2845527c-08f7-4b7c-96ee-690ad006f3be"
+    "worldId": "895a5957-9094-48c2-80af-d05e593979d3",
+    "entryId": "5894b396-d43a-4239-a593-427ec374099e"
   }
 }
