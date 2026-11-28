@@ -181,7 +181,95 @@
       this.repo = this.detectRepo();
       this.branch = document.querySelector('meta[name="ww-github-branch"]')?.content || 'main';
       this.filePath = document.querySelector('meta[name="ww-github-path"]')?.content || 'content/library.json';
+      this.clientId = (document.querySelector('meta[name="ww-github-client-id"]')?.content || '').trim();
+      this.oauthExchangeUrl = (document.querySelector('meta[name="ww-github-oauth-url"]')?.content || '').trim();
       this.storageKey = 'ww-gh-token:' + (this.repo || 'default');
+      this.stateKey = 'ww-gh-oauth-state:' + (this.repo || 'default');
+      this.rememberKey = 'ww-gh-oauth-remember:' + (this.repo || 'default');
+    }
+
+    isOAuthConfigured() {
+      return Boolean(this.clientId && /^https:\/\//i.test(this.oauthExchangeUrl));
+    }
+
+    callbackUrl() {
+      return location.origin + location.pathname;
+    }
+
+    startOAuthLogin(remember = false) {
+      if (!this.isOAuthConfigured()) {
+        throw Error('尚未配置 OAuth App（请在仓库 Variables 设置 OAUTH_CLIENT_ID 与 OAUTH_EXCHANGE_URL）。');
+      }
+      const bytes = new Uint8Array(24);
+      crypto.getRandomValues(bytes);
+      const state = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      sessionStorage.setItem(this.stateKey, state);
+      sessionStorage.setItem(this.rememberKey, remember ? '1' : '0');
+      const params = new URLSearchParams({
+        client_id: this.clientId,
+        redirect_uri: this.callbackUrl(),
+        scope: 'repo',
+        state,
+      });
+      location.assign('https://github.com/login/oauth/authorize?' + params.toString());
+    }
+
+    async completeOAuthCallback() {
+      const url = new URL(location.href);
+      const code = url.searchParams.get('code');
+      const state = url.searchParams.get('state');
+      const oauthError = url.searchParams.get('error');
+      if (!code && !oauthError) return false;
+
+      // Immediately scrub sensitive OAuth params from URL bar and history.
+      url.searchParams.delete('code');
+      url.searchParams.delete('state');
+      url.searchParams.delete('error');
+      url.searchParams.delete('error_description');
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+
+      if (oauthError) {
+        const err = Error(oauthError === 'access_denied' ? '已取消 GitHub 授权登录。' : 'GitHub 授权失败：' + oauthError);
+        err.needsAuth = true;
+        throw err;
+      }
+
+      const expectedState = sessionStorage.getItem(this.stateKey);
+      const remember = sessionStorage.getItem(this.rememberKey) === '1';
+      sessionStorage.removeItem(this.stateKey);
+      sessionStorage.removeItem(this.rememberKey);
+
+      if (!expectedState || state !== expectedState) {
+        const err = Error('授权状态校验失败（可能已超时或跨标签页），请重新点击 GitHub 登录。');
+        err.needsAuth = true;
+        throw err;
+      }
+      if (!this.isOAuthConfigured()) {
+        const err = Error('未配置 OAuth 换取接口。');
+        err.needsAuth = true;
+        throw err;
+      }
+
+      let res;
+      try {
+        res = await fetch(this.oauthExchangeUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, redirect_uri: this.callbackUrl() }),
+        });
+      } catch {
+        const err = Error('无法连接 OAuth 授权服务，请稍后重试。');
+        err.needsAuth = true;
+        throw err;
+      }
+      const data = await safeJson(res);
+      if (!res.ok || !data?.access_token) {
+        const err = Error(data?.error || 'GitHub 授权验证失败，请重试。');
+        err.needsAuth = true;
+        throw err;
+      }
+      await this.verifyToken(data.access_token, remember);
+      return true;
     }
 
     detectRepo() {

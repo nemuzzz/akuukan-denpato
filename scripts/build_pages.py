@@ -336,7 +336,15 @@ def render_reader_html(library_data, editor_href='./editor/', publish_date=None)
     )
 
 
-def build_pages(source_json=None, repo=None, branch='main', content_path='content/library.json', out_dir=SITE):
+def build_pages(
+    source_json=None,
+    repo=None,
+    branch='main',
+    content_path='content/library.json',
+    oauth_client_id='',
+    oauth_exchange_url='',
+    out_dir=SITE,
+):
     build_frontend()
     out_dir = Path(out_dir)
     if out_dir.exists():
@@ -364,10 +372,14 @@ def build_pages(source_json=None, repo=None, branch='main', content_path='conten
         editor_html = editor_html.replace(f'src="/{asset}"', f'src="./{asset}"')
 
     repo_slug = repo or os.environ.get('GITHUB_REPOSITORY', '')
+    client_id = oauth_client_id or os.environ.get('OAUTH_CLIENT_ID', '')
+    exchange_url = oauth_exchange_url or os.environ.get('OAUTH_EXCHANGE_URL', '')
     meta_tags = (
         f'<meta name="ww-github-repo" content="{esc(repo_slug)}">'
         f'<meta name="ww-github-branch" content="{esc(branch)}">'
         f'<meta name="ww-github-path" content="{esc(content_path)}">'
+        f'<meta name="ww-github-client-id" content="{esc(client_id)}">'
+        f'<meta name="ww-github-oauth-url" content="{esc(exchange_url)}">'
     )
     editor_html = editor_html.replace('<title>', meta_tags + '<title>', 1)
     (editor_dir / 'index.html').write_text(editor_html, encoding='utf-8')
@@ -380,6 +392,8 @@ def main():
     parser.add_argument('--source', type=Path, help='Library v2 JSON file (default: content/library.json).')
     parser.add_argument('--repo', default='', help='GitHub owner/repo slug (defaults to GITHUB_REPOSITORY env).')
     parser.add_argument('--branch', default='main', help='Target branch for GitHub editor commits.')
+    parser.add_argument('--oauth-client-id', default='', help='GitHub OAuth App Client ID.')
+    parser.add_argument('--oauth-exchange-url', default='', help='Stateless OAuth code-exchange URL.')
     parser.add_argument('--out', type=Path, default=SITE, help='Output directory (default: site/).')
     args = parser.parse_args()
 
@@ -392,7 +406,14 @@ def main():
         target.write_text(json.dumps(loaded['document'], ensure_ascii=False, indent=2), encoding='utf-8')
         print(f'Exported SQLite snapshot to {target}')
 
-    build_pages(source_json=args.source, repo=args.repo, branch=args.branch, out_dir=args.out)
+    build_pages(
+        source_json=args.source,
+        repo=args.repo,
+        branch=args.branch,
+        oauth_client_id=args.oauth_client_id,
+        oauth_exchange_url=args.oauth_exchange_url,
+        out_dir=args.out,
+    )
 
 
 if __name__ == '__main__':

@@ -25,12 +25,20 @@ class PagesBuildTests(unittest.TestCase):
     def test_build_pages_outputs_reader_and_github_editor(self):
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / 'site'
-            build_pages(source_json=ROOT / 'frontend/seed.json', repo='nemuzzz/akuukan-denpato', out_dir=out)
+            build_pages(
+                source_json=ROOT / 'frontend/seed.json',
+                repo='nemuzzz/akuukan-denpato',
+                oauth_client_id='Ov23liTestClient',
+                oauth_exchange_url='https://oauth.example.workers.dev',
+                out_dir=out,
+            )
             self.assertTrue((out / 'index.html').is_file())
             self.assertTrue((out / '.nojekyll').is_file())
             editor_html = (out / 'editor' / 'index.html').read_text(encoding='utf-8')
             self.assertIn('data-storage="github"', editor_html)
             self.assertIn('nemuzzz/akuukan-denpato', editor_html)
+            self.assertIn('Ov23liTestClient', editor_html)
+            self.assertIn('https://oauth.example.workers.dev', editor_html)
             self.assertIn('src="./search.js"', editor_html)
             self.assertTrue((out / 'editor' / 'app.js').is_file())
 

@@ -32,12 +32,18 @@ function hideConflictBanner() {
 function openAuthDialog(message = '') {
   if (!authDialog) return;
   const repoLabel = repository.repo || '当前仓库';
+  const oauthReady = typeof repository.isOAuthConfigured === 'function' && repository.isOAuthConfigured();
   $('.ww-auth-repo-hint').textContent = `目标仓库：${repoLabel}（仅拥有 Write/Push 权限的授权账号可编辑）`;
   $('.ww-auth-error').textContent = message;
+  const oauthBtn = $('.ww-auth-oauth-btn');
+  oauthBtn.disabled = !oauthReady;
+  oauthBtn.textContent = oauthReady ? '使用 GitHub 账号原生登录' : 'GitHub 原生 OAuth（待配置代理）';
+  $('.ww-auth-setup-note').hidden = oauthReady;
+  $('.ww-auth-fallback').hidden = oauthReady;
   $('#ww-auth-token').value = '';
   $('.ww-auth-submit').disabled = false;
   if (!authDialog.open) authDialog.showModal();
-  $('#ww-auth-token').focus();
+  (oauthReady ? oauthBtn : $('#ww-auth-token')).focus();
 }
 
 function syncGitHubHeader() {
@@ -57,6 +63,15 @@ if (authDialog) {
   authDialog.addEventListener('cancel', e => {
     if (isGitHubMode && !storageReady) e.preventDefault();
   });
+  $('.ww-auth-oauth-btn').onclick = () => {
+    const errEl = $('.ww-auth-error');
+    errEl.textContent = '';
+    try {
+      repository.startOAuthLogin($('#ww-auth-remember').checked);
+    } catch (error) {
+      errEl.textContent = error.message || '无法发起 GitHub 登录。';
+    }
+  };
   $('.ww-auth-form').onsubmit = async e => {
     e.preventDefault();
     const token = $('#ww-auth-token').value.trim();
@@ -427,6 +442,12 @@ async function initializeStorage() {
   storageStatus('正在读取' + repository.label + '…', 'saving');
   syncGitHubHeader();
   try {
+    if (typeof repository.completeOAuthCallback === 'function') {
+      const justLoggedIn = await repository.completeOAuthCallback();
+      if (justLoggedIn) {
+        announce('已通过 GitHub 原生 OAuth 授权（@' + repository.userLogin + '）。');
+      }
+    }
     const saved = await repository.load();
     restoreSnapshot(validateSnapshot(saved || WIKI_SEED));
     storageReady = true;
@@ -447,7 +468,7 @@ async function initializeStorage() {
     storageStatus(error.needsAuth ? '等待 GitHub 授权登录' : '读取失败，已暂停保存', 'error');
     if (error.needsAuth) {
       root.inert = false;
-      openAuthDialog('');
+      openAuthDialog(error.message && !error.message.includes('需要授权') ? error.message : '');
       return;
     }
     showConflictBanner(error.message + ' 请勿覆盖旧数据，可先导出当前内容后重试。', false);

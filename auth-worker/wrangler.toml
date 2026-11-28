@@ -1,0 +1,8 @@
+name = "akuukan-denpato-oauth"
+main = "worker.js"
+compatibility_date = "2025-10-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://nemuzzz.github.io"
+ALLOWED_REPO = "nemuzzz/akuukan-denpato"
+ALLOWED_REDIRECT_PREFIX = "https://nemuzzz.github.io/akuukan-denpato/editor"

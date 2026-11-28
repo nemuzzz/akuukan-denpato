@@ -467,29 +467,36 @@
 
   <!-- GitHub Authorized Editor Login Dialog -->
   <dialog class="ww-dialog ww-auth-dialog" aria-labelledby="ww-auth-heading">
-    <form class="ww-dialog-form ww-auth-form">
+    <div class="ww-dialog-form">
       <header>
         <div>
-          <h2 id="ww-auth-heading">授权编辑端登录</h2>
+          <h2 id="ww-auth-heading">GitHub 授权编辑端</h2>
           <p class="ww-muted ww-auth-repo-hint">仅拥有目标 GitHub 仓库写入权限的协作者可进入编辑。</p>
         </div>
       </header>
-      <p class="ww-muted">请使用 GitHub Fine-Grained Token（只需勾选该仓库的 <code>Contents: Read and write</code> 权限）。令牌仅保存在你的浏览器中，直接与 GitHub 官方 API 通信。</p>
-      <div class="ww-field-group">
-        <label for="ww-auth-token">GitHub Personal Access Token</label>
-        <input id="ww-auth-token" class="ww-field" type="password" autocomplete="off" required placeholder="github_pat_… 或 ghp_…">
-      </div>
+      <p class="ww-muted">通过 GitHub 原生 OAuth 校验账号身份与仓库协作者写入权限（<code>permissions.push</code>），无需手动填写令牌。</p>
       <label class="ww-check-row">
         <input id="ww-auth-remember" type="checkbox">
         <span>在此设备记住登录状态（不勾选则关闭标签页自动清除）</span>
       </label>
-      <p class="ww-muted"><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">前往 GitHub 创建 Fine-Grained Token ↗</a></p>
+      <button type="button" class="ww-button ww-primary ww-auth-oauth-btn">使用 GitHub 账号原生登录</button>
+      <p class="ww-muted ww-auth-setup-note" hidden>当前站点尚未绑定 OAuth App（需部署 <code>auth-worker/</code> 并在仓库 Variables 配置 <code>OAUTH_CLIENT_ID</code> 与 <code>OAUTH_EXCHANGE_URL</code>）。</p>
+      <details class="ww-auth-fallback" hidden>
+        <summary>尚未部署 OAuth 代理时，临时使用 Fine-Grained Token 登录</summary>
+        <form class="ww-dialog-form ww-auth-form">
+          <div class="ww-field-group">
+            <label for="ww-auth-token">GitHub Personal Access Token</label>
+            <input id="ww-auth-token" class="ww-field" type="password" autocomplete="off" required placeholder="github_pat_…">
+          </div>
+          <p class="ww-muted"><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">前往 GitHub 创建 Fine-Grained Token ↗</a></p>
+          <button type="submit" class="ww-button ww-auth-submit">验证权限并进入</button>
+        </form>
+      </details>
       <p class="ww-form-error ww-auth-error" role="alert"></p>
       <div class="ww-dialog-footer">
         <a class="ww-button" href="../">返回公开阅读站</a>
-        <button type="submit" class="ww-button ww-primary ww-auth-submit">验证权限并进入</button>
       </div>
-    </form>
+    </div>
   </dialog>
 
   <div class="ww-link-preview" id="ww-link-preview" role="tooltip" hidden></div>

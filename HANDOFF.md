@@ -81,11 +81,9 @@ python tests/build_share_tests.py
 
 当前已完成的是 **阶段 A（GitHub Pages 纯静态只读站 + Fine-Grained PAT 直连 GitHub API 授权编辑端）**。下一对话如要推进到 **最终阶段 B**，建议按优先级逐项攻克以下四块：
 
-### 5.1 授权登录体验升级（一键 OAuth 替代手动粘贴 PAT）
-- **现状**：`/editor/` 当前使用 Fine-Grained Personal Access Token，安全性与权限边界完全真实，但首次使用需手动去 GitHub 创建并粘贴令牌。
-- **阶段 B 目标**：部署一个极简的无状态 OAuth 代理（如 Cloudflare Worker / Vercel Edge Function，约 40 行代码），托管 GitHub OAuth App 的 `client_secret`：
-  - 用户点击「使用 GitHub 登录」→ 跳转 GitHub 授权页 → 回调换取短期 access token → 前端继续直连 GitHub API 并校验 `repo.permissions.push === true`。
-  - 彻底消除手动配置 PAT 的门槛，同时保持主体零运维、零数据库成本。
+### 5.1 授权登录体验升级（一键 OAuth 替代手动粘贴 PAT — 代码已就绪，待绑定凭证）
+- **现状**：前端一键原生 GitHub OAuth 登录（`state` 防 CSRF、回调自动清洗 URL、服务端与客户端双重校验 `repo.permissions.push === true`）及无状态代理（`auth-worker/worker.js` Cloudflare Worker 与 `auth-worker/api/oauth.js` Vercel Function）均已实现并合入仓库。
+- **收尾步骤**（详见 `auth-worker/README.md`）：只需创建一个 GitHub OAuth App、部署 `auth-worker/` 并将 `OAUTH_CLIENT_ID` / `OAUTH_EXCHANGE_URL` 写入仓库 Variables，`/editor/` 就会自动隐藏手动 Token 入口，切换为纯点击按钮原生 GitHub 登录。
 
 ### 5.2 图片与内容拆分存储（解决单 JSON 体积膨胀）
 - **现状**：所有词条正文与 Base64 图片目前全部内联在单个 `content/library.json` 中；图片增多后，单文件会迅速超过数 MB，影响 Git 历史体积、编辑端加载速度与 `PUT` 提交耗时。

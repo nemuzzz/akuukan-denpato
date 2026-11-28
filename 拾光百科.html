@@ -955,6 +955,23 @@ body {
   cursor: pointer;
 }
 #world-wiki .ww-check-row input { width: 15px; height: 15px; accent-color: var(--w-accent); }
+#world-wiki .ww-auth-oauth-btn {
+  width: 100%;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+#world-wiki .ww-auth-fallback {
+  border: 1px solid var(--w-line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--w-sidebar);
+}
+#world-wiki .ww-auth-fallback summary {
+  font-size: 12px;
+  color: var(--w-muted);
+  font-weight: 500;
+}
+#world-wiki .ww-auth-fallback .ww-auth-form { margin-top: 12px; }
 #world-wiki .ww-muted { color: var(--w-muted); font-size: 12px; line-height: 1.55; display: block; }
 #world-wiki .ww-form-error { color: var(--w-danger); font-size: 12px; min-height: 0; }
 #world-wiki .ww-form-error:empty { display: none; }
@@ -2164,29 +2181,36 @@ body {
 
   <!-- GitHub Authorized Editor Login Dialog -->
   <dialog class="ww-dialog ww-auth-dialog" aria-labelledby="ww-auth-heading">
-    <form class="ww-dialog-form ww-auth-form">
+    <div class="ww-dialog-form">
       <header>
         <div>
-          <h2 id="ww-auth-heading">授权编辑端登录</h2>
+          <h2 id="ww-auth-heading">GitHub 授权编辑端</h2>
           <p class="ww-muted ww-auth-repo-hint">仅拥有目标 GitHub 仓库写入权限的协作者可进入编辑。</p>
         </div>
       </header>
-      <p class="ww-muted">请使用 GitHub Fine-Grained Token（只需勾选该仓库的 <code>Contents: Read and write</code> 权限）。令牌仅保存在你的浏览器中，直接与 GitHub 官方 API 通信。</p>
-      <div class="ww-field-group">
-        <label for="ww-auth-token">GitHub Personal Access Token</label>
-        <input id="ww-auth-token" class="ww-field" type="password" autocomplete="off" required placeholder="github_pat_… 或 ghp_…">
-      </div>
+      <p class="ww-muted">通过 GitHub 原生 OAuth 校验账号身份与仓库协作者写入权限（<code>permissions.push</code>），无需手动填写令牌。</p>
       <label class="ww-check-row">
         <input id="ww-auth-remember" type="checkbox">
         <span>在此设备记住登录状态（不勾选则关闭标签页自动清除）</span>
       </label>
-      <p class="ww-muted"><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">前往 GitHub 创建 Fine-Grained Token ↗</a></p>
+      <button type="button" class="ww-button ww-primary ww-auth-oauth-btn">使用 GitHub 账号原生登录</button>
+      <p class="ww-muted ww-auth-setup-note" hidden>当前站点尚未绑定 OAuth App（需部署 <code>auth-worker/</code> 并在仓库 Variables 配置 <code>OAUTH_CLIENT_ID</code> 与 <code>OAUTH_EXCHANGE_URL</code>）。</p>
+      <details class="ww-auth-fallback" hidden>
+        <summary>尚未部署 OAuth 代理时，临时使用 Fine-Grained Token 登录</summary>
+        <form class="ww-dialog-form ww-auth-form">
+          <div class="ww-field-group">
+            <label for="ww-auth-token">GitHub Personal Access Token</label>
+            <input id="ww-auth-token" class="ww-field" type="password" autocomplete="off" required placeholder="github_pat_…">
+          </div>
+          <p class="ww-muted"><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">前往 GitHub 创建 Fine-Grained Token ↗</a></p>
+          <button type="submit" class="ww-button ww-auth-submit">验证权限并进入</button>
+        </form>
+      </details>
       <p class="ww-form-error ww-auth-error" role="alert"></p>
       <div class="ww-dialog-footer">
         <a class="ww-button" href="../">返回公开阅读站</a>
-        <button type="submit" class="ww-button ww-primary ww-auth-submit">验证权限并进入</button>
       </div>
-    </form>
+    </div>
   </dialog>
 
   <div class="ww-link-preview" id="ww-link-preview" role="tooltip" hidden></div>
@@ -3131,7 +3155,95 @@ body {
       this.repo = this.detectRepo();
       this.branch = document.querySelector('meta[name="ww-github-branch"]')?.content || 'main';
       this.filePath = document.querySelector('meta[name="ww-github-path"]')?.content || 'content/library.json';
+      this.clientId = (document.querySelector('meta[name="ww-github-client-id"]')?.content || '').trim();
+      this.oauthExchangeUrl = (document.querySelector('meta[name="ww-github-oauth-url"]')?.content || '').trim();
       this.storageKey = 'ww-gh-token:' + (this.repo || 'default');
+      this.stateKey = 'ww-gh-oauth-state:' + (this.repo || 'default');
+      this.rememberKey = 'ww-gh-oauth-remember:' + (this.repo || 'default');
+    }
+
+    isOAuthConfigured() {
+      return Boolean(this.clientId && /^https:\/\//i.test(this.oauthExchangeUrl));
+    }
+
+    callbackUrl() {
+      return location.origin + location.pathname;
+    }
+
+    startOAuthLogin(remember = false) {
+      if (!this.isOAuthConfigured()) {
+        throw Error('尚未配置 OAuth App（请在仓库 Variables 设置 OAUTH_CLIENT_ID 与 OAUTH_EXCHANGE_URL）。');
+      }
+      const bytes = new Uint8Array(24);
+      crypto.getRandomValues(bytes);
+      const state = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      sessionStorage.setItem(this.stateKey, state);
+      sessionStorage.setItem(this.rememberKey, remember ? '1' : '0');
+      const params = new URLSearchParams({
+        client_id: this.clientId,
+        redirect_uri: this.callbackUrl(),
+        scope: 'repo',
+        state,
+      });
+      location.assign('https://github.com/login/oauth/authorize?' + params.toString());
+    }
+
+    async completeOAuthCallback() {
+      const url = new URL(location.href);
+      const code = url.searchParams.get('code');
+      const state = url.searchParams.get('state');
+      const oauthError = url.searchParams.get('error');
+      if (!code && !oauthError) return false;
+
+      // Immediately scrub sensitive OAuth params from URL bar and history.
+      url.searchParams.delete('code');
+      url.searchParams.delete('state');
+      url.searchParams.delete('error');
+      url.searchParams.delete('error_description');
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+
+      if (oauthError) {
+        const err = Error(oauthError === 'access_denied' ? '已取消 GitHub 授权登录。' : 'GitHub 授权失败：' + oauthError);
+        err.needsAuth = true;
+        throw err;
+      }
+
+      const expectedState = sessionStorage.getItem(this.stateKey);
+      const remember = sessionStorage.getItem(this.rememberKey) === '1';
+      sessionStorage.removeItem(this.stateKey);
+      sessionStorage.removeItem(this.rememberKey);
+
+      if (!expectedState || state !== expectedState) {
+        const err = Error('授权状态校验失败（可能已超时或跨标签页），请重新点击 GitHub 登录。');
+        err.needsAuth = true;
+        throw err;
+      }
+      if (!this.isOAuthConfigured()) {
+        const err = Error('未配置 OAuth 换取接口。');
+        err.needsAuth = true;
+        throw err;
+      }
+
+      let res;
+      try {
+        res = await fetch(this.oauthExchangeUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, redirect_uri: this.callbackUrl() }),
+        });
+      } catch {
+        const err = Error('无法连接 OAuth 授权服务，请稍后重试。');
+        err.needsAuth = true;
+        throw err;
+      }
+      const data = await safeJson(res);
+      if (!res.ok || !data?.access_token) {
+        const err = Error(data?.error || 'GitHub 授权验证失败，请重试。');
+        err.needsAuth = true;
+        throw err;
+      }
+      await this.verifyToken(data.access_token, remember);
+      return true;
     }
 
     detectRepo() {
@@ -3434,12 +3546,18 @@ function hideConflictBanner() {
 function openAuthDialog(message = '') {
   if (!authDialog) return;
   const repoLabel = repository.repo || '当前仓库';
+  const oauthReady = typeof repository.isOAuthConfigured === 'function' && repository.isOAuthConfigured();
   $('.ww-auth-repo-hint').textContent = `目标仓库：${repoLabel}（仅拥有 Write/Push 权限的授权账号可编辑）`;
   $('.ww-auth-error').textContent = message;
+  const oauthBtn = $('.ww-auth-oauth-btn');
+  oauthBtn.disabled = !oauthReady;
+  oauthBtn.textContent = oauthReady ? '使用 GitHub 账号原生登录' : 'GitHub 原生 OAuth（待配置代理）';
+  $('.ww-auth-setup-note').hidden = oauthReady;
+  $('.ww-auth-fallback').hidden = oauthReady;
   $('#ww-auth-token').value = '';
   $('.ww-auth-submit').disabled = false;
   if (!authDialog.open) authDialog.showModal();
-  $('#ww-auth-token').focus();
+  (oauthReady ? oauthBtn : $('#ww-auth-token')).focus();
 }
 
 function syncGitHubHeader() {
@@ -3459,6 +3577,15 @@ if (authDialog) {
   authDialog.addEventListener('cancel', e => {
     if (isGitHubMode && !storageReady) e.preventDefault();
   });
+  $('.ww-auth-oauth-btn').onclick = () => {
+    const errEl = $('.ww-auth-error');
+    errEl.textContent = '';
+    try {
+      repository.startOAuthLogin($('#ww-auth-remember').checked);
+    } catch (error) {
+      errEl.textContent = error.message || '无法发起 GitHub 登录。';
+    }
+  };
   $('.ww-auth-form').onsubmit = async e => {
     e.preventDefault();
     const token = $('#ww-auth-token').value.trim();
@@ -4156,6 +4283,12 @@ async function initializeStorage() {
   storageStatus('正在读取' + repository.label + '…', 'saving');
   syncGitHubHeader();
   try {
+    if (typeof repository.completeOAuthCallback === 'function') {
+      const justLoggedIn = await repository.completeOAuthCallback();
+      if (justLoggedIn) {
+        announce('已通过 GitHub 原生 OAuth 授权（@' + repository.userLogin + '）。');
+      }
+    }
     const saved = await repository.load();
     restoreSnapshot(validateSnapshot(saved || WIKI_SEED));
     storageReady = true;
@@ -4176,7 +4309,7 @@ async function initializeStorage() {
     storageStatus(error.needsAuth ? '等待 GitHub 授权登录' : '读取失败，已暂停保存', 'error');
     if (error.needsAuth) {
       root.inert = false;
-      openAuthDialog('');
+      openAuthDialog(error.message && !error.message.includes('需要授权') ? error.message : '');
       return;
     }
     showConflictBanner(error.message + ' 请勿覆盖旧数据，可先导出当前内容后重试。', false);

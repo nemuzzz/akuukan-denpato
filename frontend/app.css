@@ -921,6 +921,23 @@
   cursor: pointer;
 }
 #world-wiki .ww-check-row input { width: 15px; height: 15px; accent-color: var(--w-accent); }
+#world-wiki .ww-auth-oauth-btn {
+  width: 100%;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+#world-wiki .ww-auth-fallback {
+  border: 1px solid var(--w-line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--w-sidebar);
+}
+#world-wiki .ww-auth-fallback summary {
+  font-size: 12px;
+  color: var(--w-muted);
+  font-weight: 500;
+}
+#world-wiki .ww-auth-fallback .ww-auth-form { margin-top: 12px; }
 #world-wiki .ww-muted { color: var(--w-muted); font-size: 12px; line-height: 1.55; display: block; }
 #world-wiki .ww-form-error { color: var(--w-danger); font-size: 12px; min-height: 0; }
 #world-wiki .ww-form-error:empty { display: none; }

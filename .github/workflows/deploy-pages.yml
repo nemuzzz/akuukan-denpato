@@ -27,6 +27,9 @@ jobs:
           python-version: '3.12'
 
       - name: Build static reader and authorized editor
+        env:
+          OAUTH_CLIENT_ID: ${{ vars.OAUTH_CLIENT_ID }}
+          OAUTH_EXCHANGE_URL: ${{ vars.OAUTH_EXCHANGE_URL }}
         run: python scripts/build_pages.py --repo "${{ github.repository }}" --branch main
 
       - name: Upload Pages artifact
