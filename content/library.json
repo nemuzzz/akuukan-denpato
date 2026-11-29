@@ -394,10 +394,42 @@
           "visibility": "public"
         }
       ]
+    },
+    {
+      "id": "489d1fde-f19c-4b3e-b3ae-0d331a7e8887",
+      "name": "鬼居物語",
+      "theme": "#e0880b",
+      "entries": [
+        {
+          "id": "3900aad9-98b4-47a5-af11-981f5258efe3",
+          "title": "序章",
+          "parentId": null,
+          "position": 0,
+          "html": "<p>在这里记录「鬼居物語」的世界观设定。</p>",
+          "category": "词条",
+          "visibility": "public",
+          "info": {
+            "title": "序章",
+            "image": "",
+            "caption": "",
+            "illustration": false,
+            "fields": [
+              {
+                "label": "名称",
+                "value": "序章"
+              },
+              {
+                "label": "类型",
+                "value": "词条"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "active": {
-    "worldId": "895a5957-9094-48c2-80af-d05e593979d3",
-    "entryId": "5894b396-d43a-4239-a593-427ec374099e"
+    "worldId": "489d1fde-f19c-4b3e-b3ae-0d331a7e8887",
+    "entryId": "3900aad9-98b4-47a5-af11-981f5258efe3"
   }
 }
