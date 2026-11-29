@@ -245,6 +245,31 @@
               }
             ]
           }
+        },
+        {
+          "id": "f57d032f-c275-478f-8765-712233a4e240",
+          "title": "梅野褪子",
+          "parentId": "65146da8-24b3-4de5-b548-c167124e0cb1",
+          "position": 2,
+          "html": "<p>写下关于“梅野褪子”的设定。</p>",
+          "category": "词条",
+          "visibility": "public",
+          "info": {
+            "title": "梅野褪子",
+            "image": "",
+            "caption": "",
+            "illustration": false,
+            "fields": [
+              {
+                "label": "名称",
+                "value": "梅野褪子"
+              },
+              {
+                "label": "类型",
+                "value": "词条"
+              }
+            ]
+          }
         }
       ]
     },
@@ -283,6 +308,6 @@
   ],
   "active": {
     "worldId": "ac81216d-d035-4773-8f5c-000ad8b9e268",
-    "entryId": "c6b8f7ba-8d32-4fca-b1fc-a3362b9b5e21"
+    "entryId": "f57d032f-c275-478f-8765-712233a4e240"
   }
 }
