@@ -332,31 +332,6 @@
       "theme": "#2b007a",
       "entries": [
         {
-          "id": "5894b396-d43a-4239-a593-427ec374099e",
-          "title": "序章",
-          "parentId": null,
-          "position": 0,
-          "html": "<p>在这里记录「刻托斯之腹」的世界观设定。</p>",
-          "category": "词条",
-          "info": {
-            "title": "序章",
-            "image": "",
-            "caption": "",
-            "illustration": false,
-            "fields": [
-              {
-                "label": "名称",
-                "value": "序章"
-              },
-              {
-                "label": "类型",
-                "value": "词条"
-              }
-            ]
-          },
-          "visibility": "public"
-        },
-        {
           "id": "7b478dc2-8297-4030-a329-57968cc63fae",
           "title": "弥亚",
           "parentId": null,
@@ -392,12 +367,37 @@
             ]
           },
           "visibility": "public"
+        },
+        {
+          "id": "5894b396-d43a-4239-a593-427ec374099e",
+          "title": "刻托斯之腹",
+          "parentId": null,
+          "position": 0,
+          "html": "<p>在这里记录「刻托斯之腹」的世界观设定。</p>",
+          "category": "词条",
+          "info": {
+            "title": "刻托斯之腹",
+            "image": "",
+            "caption": "",
+            "illustration": false,
+            "fields": [
+              {
+                "label": "名称",
+                "value": "序章"
+              },
+              {
+                "label": "类型",
+                "value": "词条"
+              }
+            ]
+          },
+          "visibility": "public"
         }
       ]
     }
   ],
   "active": {
     "worldId": "895a5957-9094-48c2-80af-d05e593979d3",
-    "entryId": "7b478dc2-8297-4030-a329-57968cc63fae"
+    "entryId": "5894b396-d43a-4239-a593-427ec374099e"
   }
 }
