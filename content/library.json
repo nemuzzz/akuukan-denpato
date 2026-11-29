@@ -295,6 +295,31 @@
               }
             ]
           }
+        },
+        {
+          "id": "bc60d2af-bfc7-4f76-9059-fa853072fa03",
+          "title": "目目",
+          "parentId": "65146da8-24b3-4de5-b548-c167124e0cb1",
+          "position": 4,
+          "html": "<p>写下关于“目目”的设定。</p>",
+          "category": "角色",
+          "visibility": "public",
+          "info": {
+            "title": "目目",
+            "image": "",
+            "caption": "",
+            "illustration": false,
+            "fields": [
+              {
+                "label": "名称",
+                "value": "目目"
+              },
+              {
+                "label": "类型",
+                "value": "角色"
+              }
+            ]
+          }
         }
       ]
     },
@@ -333,6 +358,6 @@
   ],
   "active": {
     "worldId": "ac81216d-d035-4773-8f5c-000ad8b9e268",
-    "entryId": "edf68fe4-ac5f-4379-a64f-18d83d60db82"
+    "entryId": "bc60d2af-bfc7-4f76-9059-fa853072fa03"
   }
 }
