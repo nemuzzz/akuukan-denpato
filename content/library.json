@@ -270,6 +270,31 @@
               }
             ]
           }
+        },
+        {
+          "id": "edf68fe4-ac5f-4379-a64f-18d83d60db82",
+          "title": "眠",
+          "parentId": "65146da8-24b3-4de5-b548-c167124e0cb1",
+          "position": 3,
+          "html": "<p>写下关于“眠”的设定。</p>",
+          "category": "词条",
+          "visibility": "public",
+          "info": {
+            "title": "眠",
+            "image": "",
+            "caption": "",
+            "illustration": false,
+            "fields": [
+              {
+                "label": "名称",
+                "value": "眠"
+              },
+              {
+                "label": "类型",
+                "value": "词条"
+              }
+            ]
+          }
         }
       ]
     },
@@ -308,6 +333,6 @@
   ],
   "active": {
     "worldId": "ac81216d-d035-4773-8f5c-000ad8b9e268",
-    "entryId": "f57d032f-c275-478f-8765-712233a4e240"
+    "entryId": "edf68fe4-ac5f-4379-a64f-18d83d60db82"
   }
 }
