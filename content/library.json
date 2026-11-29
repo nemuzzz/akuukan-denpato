@@ -458,10 +458,42 @@
           }
         }
       ]
+    },
+    {
+      "id": "506d623f-7357-4333-b85a-0f765b034520",
+      "name": "鳥魚町",
+      "theme": "#15607d",
+      "entries": [
+        {
+          "id": "3c6593a6-9ae1-4879-bdc6-d8f5b76e9152",
+          "title": "序章",
+          "parentId": null,
+          "position": 0,
+          "html": "<p>在这里记录「鳥魚町」的世界观设定。</p>",
+          "category": "词条",
+          "visibility": "public",
+          "info": {
+            "title": "序章",
+            "image": "",
+            "caption": "",
+            "illustration": false,
+            "fields": [
+              {
+                "label": "名称",
+                "value": "序章"
+              },
+              {
+                "label": "类型",
+                "value": "词条"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "active": {
-    "worldId": "bba712c1-4d1b-49cd-a10e-b5715ff2e09c",
-    "entryId": "de963c5c-12a7-40f6-a6dd-65cf40f5053b"
+    "worldId": "506d623f-7357-4333-b85a-0f765b034520",
+    "entryId": "3c6593a6-9ae1-4879-bdc6-d8f5b76e9152"
   }
 }
