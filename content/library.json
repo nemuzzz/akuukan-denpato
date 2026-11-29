@@ -197,10 +197,42 @@
           }
         }
       ]
+    },
+    {
+      "id": "0fe16d51-b285-4734-abd4-fd69a675b582",
+      "name": "魔法少女劇場",
+      "theme": "#be185d",
+      "entries": [
+        {
+          "id": "c7ee047a-b8a2-4112-8004-74e70f978b7c",
+          "title": "序章",
+          "parentId": null,
+          "position": 0,
+          "html": "<p>在这里记录「魔法少女劇場」的世界观设定。</p>",
+          "category": "词条",
+          "visibility": "public",
+          "info": {
+            "title": "序章",
+            "image": "",
+            "caption": "",
+            "illustration": false,
+            "fields": [
+              {
+                "label": "名称",
+                "value": "序章"
+              },
+              {
+                "label": "类型",
+                "value": "词条"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "active": {
-    "worldId": "895a5957-9094-48c2-80af-d05e593979d3",
-    "entryId": "5894b396-d43a-4239-a593-427ec374099e"
+    "worldId": "0fe16d51-b285-4734-abd4-fd69a675b582",
+    "entryId": "c7ee047a-b8a2-4112-8004-74e70f978b7c"
   }
 }
