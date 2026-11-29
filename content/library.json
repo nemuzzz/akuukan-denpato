@@ -202,7 +202,7 @@
           "parentId": "65146da8-24b3-4de5-b548-c167124e0cb1",
           "position": 0,
           "html": "<p>写下关于“三川綾奈”的设定。</p>",
-          "category": "词条",
+          "category": "角色",
           "visibility": "public",
           "info": {
             "title": "三川綾奈",
@@ -283,6 +283,6 @@
   ],
   "active": {
     "worldId": "ac81216d-d035-4773-8f5c-000ad8b9e268",
-    "entryId": "f619f76d-09e5-4c61-8f1a-70c50e0c599a"
+    "entryId": "c6b8f7ba-8d32-4fca-b1fc-a3362b9b5e21"
   }
 }
