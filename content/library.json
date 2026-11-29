@@ -490,10 +490,42 @@
           }
         }
       ]
+    },
+    {
+      "id": "ac81216d-d035-4773-8f5c-000ad8b9e268",
+      "name": "电波塔端",
+      "theme": "#0eb5c4",
+      "entries": [
+        {
+          "id": "65146da8-24b3-4de5-b548-c167124e0cb1",
+          "title": "序章",
+          "parentId": null,
+          "position": 0,
+          "html": "<p>在这里记录「电波塔端」的世界观设定。</p>",
+          "category": "词条",
+          "visibility": "public",
+          "info": {
+            "title": "序章",
+            "image": "",
+            "caption": "",
+            "illustration": false,
+            "fields": [
+              {
+                "label": "名称",
+                "value": "序章"
+              },
+              {
+                "label": "类型",
+                "value": "词条"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "active": {
-    "worldId": "506d623f-7357-4333-b85a-0f765b034520",
-    "entryId": "3c6593a6-9ae1-4879-bdc6-d8f5b76e9152"
+    "worldId": "ac81216d-d035-4773-8f5c-000ad8b9e268",
+    "entryId": "65146da8-24b3-4de5-b548-c167124e0cb1"
   }
 }
