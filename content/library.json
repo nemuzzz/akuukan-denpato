@@ -173,14 +173,14 @@
       "entries": [
         {
           "id": "65146da8-24b3-4de5-b548-c167124e0cb1",
-          "title": "序章",
+          "title": "電波塔端",
           "parentId": null,
           "position": 0,
           "html": "<p>在这里记录「电波塔端」的世界观设定。</p>",
           "category": "词条",
           "visibility": "public",
           "info": {
-            "title": "序章",
+            "title": "電波塔端",
             "image": "",
             "caption": "",
             "illustration": false,
@@ -232,7 +232,7 @@
     }
   ],
   "active": {
-    "worldId": "0fe16d51-b285-4734-abd4-fd69a675b582",
-    "entryId": "c7ee047a-b8a2-4112-8004-74e70f978b7c"
+    "worldId": "ac81216d-d035-4773-8f5c-000ad8b9e268",
+    "entryId": "65146da8-24b3-4de5-b548-c167124e0cb1"
   }
 }
