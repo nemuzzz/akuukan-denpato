@@ -426,10 +426,42 @@
           }
         }
       ]
+    },
+    {
+      "id": "bba712c1-4d1b-49cd-a10e-b5715ff2e09c",
+      "name": "心病系學園",
+      "theme": "#ff7de1",
+      "entries": [
+        {
+          "id": "de963c5c-12a7-40f6-a6dd-65cf40f5053b",
+          "title": "序章",
+          "parentId": null,
+          "position": 0,
+          "html": "<p>在这里记录「心病系學園」的世界观设定。</p>",
+          "category": "词条",
+          "visibility": "public",
+          "info": {
+            "title": "序章",
+            "image": "",
+            "caption": "",
+            "illustration": false,
+            "fields": [
+              {
+                "label": "名称",
+                "value": "序章"
+              },
+              {
+                "label": "类型",
+                "value": "词条"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "active": {
-    "worldId": "489d1fde-f19c-4b3e-b3ae-0d331a7e8887",
-    "entryId": "3900aad9-98b4-47a5-af11-981f5258efe3"
+    "worldId": "bba712c1-4d1b-49cd-a10e-b5715ff2e09c",
+    "entryId": "de963c5c-12a7-40f6-a6dd-65cf40f5053b"
   }
 }
