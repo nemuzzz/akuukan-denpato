@@ -2,38 +2,6 @@
   "version": 2,
   "worlds": [
     {
-      "id": "08c1cce6-ae48-4315-b1d9-58a387d2a79a",
-      "name": "雾中来信",
-      "theme": "#64748b",
-      "entries": [
-        {
-          "id": "ac5a7760-9681-4bdc-b8ca-676e9f3ecfdc",
-          "title": "序章",
-          "parentId": null,
-          "position": 0,
-          "category": "世界概览",
-          "html": "<p>一座永远被薄雾笼罩的城市，一封没有署名的来信。</p><h2>世界基调</h2><p>都市幻想、旧日记忆与缓慢揭开的谜团。</p><h2>创作起点</h2><p>在这里建立属于另一个世界的角色、地点与故事。</p>",
-          "info": {
-            "title": "序章",
-            "image": "",
-            "caption": "",
-            "illustration": false,
-            "fields": [
-              {
-                "label": "名称",
-                "value": "序章"
-              },
-              {
-                "label": "类型",
-                "value": "世界概览"
-              }
-            ]
-          },
-          "visibility": "public"
-        }
-      ]
-    },
-    {
       "id": "895a5957-9094-48c2-80af-d05e593979d3",
       "name": "刻托斯之腹",
       "theme": "#2b007a",
@@ -232,7 +200,7 @@
     }
   ],
   "active": {
-    "worldId": "08c1cce6-ae48-4315-b1d9-58a387d2a79a",
-    "entryId": "ac5a7760-9681-4bdc-b8ca-676e9f3ecfdc"
+    "worldId": "895a5957-9094-48c2-80af-d05e593979d3",
+    "entryId": "5894b396-d43a-4239-a593-427ec374099e"
   }
 }
