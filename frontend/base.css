@@ -1,6 +1,8 @@
 html {
   color-scheme: light;
   background: #eef2f7;
+  max-width: 100%;
+  overflow-x: clip;
 }
 body {
   margin: 0;
@@ -8,6 +10,11 @@ body {
   font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
   color: #161c26;
   -webkit-font-smoothing: antialiased;
+  max-width: 100%;
+  overflow-x: clip;
+}
+body.ww-no-scroll {
+  overflow: hidden;
 }
 #world-wiki {
   max-width: 1440px;

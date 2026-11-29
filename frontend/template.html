@@ -20,8 +20,18 @@
       <button class="ww-button ww-gh-logout" type="button" hidden>退出授权</button>
       <button class="ww-button ww-view" type="button"><i data-lucide="eye" aria-hidden="true"></i><span>访客预览</span></button>
       <span class="ww-avatar" aria-label="你的账户">我</span>
+      <button class="ww-tool ww-mobile-more-btn" type="button" aria-label="更多操作" aria-expanded="false" aria-haspopup="menu"><i data-lucide="more-horizontal" aria-hidden="true"></i></button>
     </div>
   </header>
+
+  <div class="ww-mobile-menu" role="menu" aria-label="更多操作" hidden>
+    <div class="ww-mobile-menu-user" hidden></div>
+    <a class="ww-mobile-menu-item ww-mobile-reader-link" href="../" role="menuitem" hidden><i data-lucide="external-link" aria-hidden="true"></i><span>公开阅读站</span></a>
+    <button type="button" class="ww-mobile-menu-item ww-mobile-edit-info" role="menuitem"><i data-lucide="sliders-horizontal" aria-hidden="true"></i><span>编辑资讯卡</span></button>
+    <button type="button" class="ww-mobile-menu-item ww-mobile-share" role="menuitem"><i data-lucide="share-2" aria-hidden="true"></i><span>导出分享 HTML</span></button>
+    <button type="button" class="ww-mobile-menu-item ww-mobile-view" role="menuitem"><i data-lucide="eye" aria-hidden="true"></i><span>访客预览</span></button>
+    <button type="button" class="ww-mobile-menu-item ww-mobile-logout is-danger" role="menuitem" hidden><i data-lucide="eye-off" aria-hidden="true"></i><span>退出授权</span></button>
+  </div>
 
   <div class="ww-drawer-backdrop" hidden></div>
 
@@ -116,49 +126,48 @@
         </div>
         <div class="ww-actions">
           <span class="ww-save-status">阅读中</span>
+          <button class="ww-button ww-edit-info-inline" type="button"><i data-lucide="sliders-horizontal" aria-hidden="true"></i><span>资讯卡</span></button>
           <button class="ww-button ww-share" type="button"><i data-lucide="share-2" aria-hidden="true"></i><span>导出分享 HTML</span></button>
         </div>
       </div>
 
       <div class="ww-editor-tools" hidden aria-label="文字编辑工具栏">
-        <select class="ww-format ww-field" aria-label="段落层级" title="段落层级">
-          <option value="p">正文</option>
-          <option value="h2">一级章节</option>
-          <option value="h3">二级章节</option>
-          <option value="blockquote">引用块</option>
-        </select>
-        <select class="ww-font ww-field" aria-label="字号" title="字号">
-          <option value="3">标准字号</option>
-          <option value="2">小号</option>
-          <option value="4">大号</option>
-          <option value="5">特大</option>
-        </select>
-        <span class="ww-tool-sep" aria-hidden="true"></span>
-        <button class="ww-tool" data-command="bold" aria-label="加粗 (Ctrl+B)" title="加粗" type="button"><i data-lucide="bold" aria-hidden="true"></i></button>
-        <button class="ww-tool" data-command="italic" aria-label="斜体 (Ctrl+I)" title="斜体" type="button"><i data-lucide="italic" aria-hidden="true"></i></button>
-        <button class="ww-tool" data-command="strikeThrough" aria-label="删除线" title="删除线" type="button"><i data-lucide="strikethrough" aria-hidden="true"></i></button>
-        <label class="ww-tool ww-color-label" aria-label="文字颜色" title="文字颜色"><i data-lucide="baseline" aria-hidden="true"></i><input class="ww-color" type="color" value="#2563eb" aria-label="文字颜色"></label>
-        <button class="ww-tool" data-command="removeFormat" aria-label="清除格式" title="清除文字格式" type="button"><i data-lucide="remove-formatting" aria-hidden="true"></i></button>
-        <span class="ww-tool-sep" aria-hidden="true"></span>
-        <button class="ww-tool" data-command="insertUnorderedList" aria-label="无序列表" title="无序列表" type="button"><i data-lucide="list" aria-hidden="true"></i></button>
-        <button class="ww-tool" data-command="insertOrderedList" aria-label="有序列表" title="有序列表" type="button"><i data-lucide="list-ordered" aria-hidden="true"></i></button>
-        <button class="ww-tool ww-insert-inline-code" aria-label="行内代码" title="行内代码" type="button"><i data-lucide="code" aria-hidden="true"></i></button>
-        <button class="ww-tool ww-insert-code-block" aria-label="插入代码块" title="插入代码块" type="button"><i data-lucide="file-code" aria-hidden="true"></i></button>
-        <button class="ww-tool ww-insert-table" aria-label="插入表格" title="插入表格" type="button"><i data-lucide="table" aria-hidden="true"></i></button>
-        <button class="ww-tool ww-insert-spoiler" aria-label="插入折叠块" title="插入折叠设定块" type="button"><i data-lucide="chevrons-down-up" aria-hidden="true"></i></button>
-        <button class="ww-tool ww-insert-hr" aria-label="插入分割线" title="插入分割线" type="button"><i data-lucide="minus" aria-hidden="true"></i></button>
-        <span class="ww-tool-sep" aria-hidden="true"></span>
-        <button class="ww-tool ww-insert-link" aria-label="插入链接" title="插入词条链接或网址" type="button"><i data-lucide="link" aria-hidden="true"></i></button>
-        <button class="ww-tool ww-insert-image" aria-label="插入图片" title="插入本地图片（也支持直接粘贴图片）" type="button"><i data-lucide="image-plus" aria-hidden="true"></i></button>
-        <span class="ww-tool-sep" aria-hidden="true"></span>
-        <button class="ww-tool" data-command="undo" aria-label="撤销" title="撤销" type="button"><i data-lucide="undo-2" aria-hidden="true"></i></button>
-        <button class="ww-tool" data-command="redo" aria-label="重做" title="重做" type="button"><i data-lucide="redo-2" aria-hidden="true"></i></button>
-        <button class="ww-button ww-primary ww-save" type="button" title="保存修改并回到阅读模式 (Ctrl+S)">完成编辑</button>
+        <div class="ww-tools-scroll">
+          <button class="ww-tool" data-editor-action="h2" aria-label="一级章节 (##)" title="一级章节 (## )" type="button"><i data-lucide="heading-2" aria-hidden="true"></i></button>
+          <button class="ww-tool" data-editor-action="h3" aria-label="二级章节 (###)" title="二级章节 (### )" type="button"><i data-lucide="heading-3" aria-hidden="true"></i></button>
+          <button class="ww-tool" data-editor-action="blockquote" aria-label="引用块 (>)" title="引用块 (> )" type="button"><i data-lucide="quote" aria-hidden="true"></i></button>
+          <span class="ww-tool-sep" aria-hidden="true"></span>
+          <button class="ww-tool" data-editor-action="bold" aria-label="加粗 (Ctrl+B)" title="加粗" type="button"><i data-lucide="bold" aria-hidden="true"></i></button>
+          <button class="ww-tool" data-editor-action="italic" aria-label="斜体 (Ctrl+I)" title="斜体" type="button"><i data-lucide="italic" aria-hidden="true"></i></button>
+          <button class="ww-tool" data-editor-action="underline" aria-label="下划线 (Ctrl+U)" title="下划线" type="button"><i data-lucide="underline" aria-hidden="true"></i></button>
+          <button class="ww-tool" data-editor-action="strike" aria-label="删除线" title="删除线" type="button"><i data-lucide="strikethrough" aria-hidden="true"></i></button>
+          <label class="ww-tool ww-color-label" aria-label="文字颜色" title="文字颜色"><i data-lucide="baseline" aria-hidden="true"></i><input class="ww-color" type="color" value="#2563eb" aria-label="文字颜色"></label>
+          <button class="ww-tool" data-editor-action="removeFormat" aria-label="清除格式" title="清除文字格式" type="button"><i data-lucide="remove-formatting" aria-hidden="true"></i></button>
+          <span class="ww-tool-sep" aria-hidden="true"></span>
+          <button class="ww-tool" data-editor-action="bulletList" aria-label="无序列表 (-)" title="无序列表 (- )" type="button"><i data-lucide="list" aria-hidden="true"></i></button>
+          <button class="ww-tool" data-editor-action="orderedList" aria-label="有序列表 (1.)" title="有序列表 (1. )" type="button"><i data-lucide="list-ordered" aria-hidden="true"></i></button>
+          <button class="ww-tool" data-editor-action="code" aria-label="行内代码" title="行内代码" type="button"><i data-lucide="code" aria-hidden="true"></i></button>
+          <button class="ww-tool" data-editor-action="codeBlock" aria-label="插入代码块 (```)" title="插入代码块" type="button"><i data-lucide="file-code" aria-hidden="true"></i></button>
+          <button class="ww-tool" data-editor-action="insertTable" aria-label="插入表格" title="插入表格" type="button"><i data-lucide="table" aria-hidden="true"></i></button>
+          <button class="ww-tool" data-editor-action="spoiler" aria-label="插入折叠块" title="插入折叠设定块" type="button"><i data-lucide="chevrons-down-up" aria-hidden="true"></i></button>
+          <button class="ww-tool" data-editor-action="hr" aria-label="插入分割线 (---)" title="插入分割线" type="button"><i data-lucide="minus" aria-hidden="true"></i></button>
+          <span class="ww-tool-sep" aria-hidden="true"></span>
+          <button class="ww-tool" data-editor-action="insertLink" aria-label="插入链接" title="插入词条链接或网址（也可输入 [[）" type="button"><i data-lucide="link" aria-hidden="true"></i></button>
+          <button class="ww-tool" data-editor-action="insertImage" aria-label="插入图片" title="插入本地图片（支持直接粘贴图片）" type="button"><i data-lucide="image-plus" aria-hidden="true"></i></button>
+          <span class="ww-tool-sep" aria-hidden="true"></span>
+          <button class="ww-tool" data-editor-action="undo" aria-label="撤销 (Ctrl+Z)" title="撤销" type="button"><i data-lucide="undo-2" aria-hidden="true"></i></button>
+          <button class="ww-tool" data-editor-action="redo" aria-label="重做 (Ctrl+Y)" title="重做" type="button"><i data-lucide="redo-2" aria-hidden="true"></i></button>
+        </div>
+        <div class="ww-tools-end">
+          <button class="ww-button ww-save" type="button" title="完成编辑并回到阅读模式 (Ctrl+S)"><i data-lucide="check" aria-hidden="true"></i><span>完成</span></button>
+          <button class="ww-button ww-primary ww-save-publish" type="button" hidden title="保存修改并立即发布到 GitHub"><i data-lucide="upload-cloud" aria-hidden="true"></i><span>发布</span></button>
+        </div>
       </div>
 
       <div class="ww-content-grid">
         <article class="ww-article" aria-label="词条正文">
           <div class="ww-prose" id="ww-prose"></div>
+          <div class="ww-prose ww-editor-host" id="ww-editor-host" hidden></div>
           <section class="ww-sub-entries" aria-label="下级词条" hidden>
             <div class="ww-sub-header">
               <h2><i data-lucide="folder-tree" aria-hidden="true"></i><span>下级词条</span></h2>
@@ -262,6 +271,15 @@
         <div class="ww-field-group">
           <label for="ww-move-position">同级顺序</label>
           <select id="ww-move-position" class="ww-field"></select>
+        </div>
+      </div>
+      <div class="ww-field-group">
+        <label>快捷调整位置（触屏快捷移动）</label>
+        <div class="ww-entry-reorder-row">
+          <button type="button" class="ww-button ww-reorder-btn" data-entry-move="up"><i data-lucide="arrow-up" aria-hidden="true"></i><span>上移</span></button>
+          <button type="button" class="ww-button ww-reorder-btn" data-entry-move="down"><i data-lucide="arrow-down" aria-hidden="true"></i><span>下移</span></button>
+          <button type="button" class="ww-button ww-reorder-btn" data-entry-move="indent"><i data-lucide="indent-increase" aria-hidden="true"></i><span>降为下级</span></button>
+          <button type="button" class="ww-button ww-reorder-btn" data-entry-move="outdent"><i data-lucide="indent-decrease" aria-hidden="true"></i><span>升为同级</span></button>
         </div>
       </div>
       <div class="ww-field-group">

@@ -507,13 +507,13 @@ def build_pages(
 
     editor_dir = out_dir / 'editor'
     editor_dir.mkdir(exist_ok=True)
-    for asset in ('app.css', 'domain.js', 'search.js', 'repositories.js', 'app.js'):
+    for asset in ('app.css', 'domain.js', 'search.js', 'repositories.js', 'editor-core.js', 'app.js'):
         shutil.copy2(DIST / asset, editor_dir / asset)
 
     editor_html = (DIST / 'index.html').read_text(encoding='utf-8')
     editor_html = editor_html.replace('data-storage="http"', 'data-storage="github"', 1)
     editor_html = editor_html.replace('href="/app.css"', 'href="./app.css"')
-    for asset in ('domain.js', 'search.js', 'repositories.js', 'app.js'):
+    for asset in ('domain.js', 'search.js', 'repositories.js', 'editor-core.js', 'app.js'):
         editor_html = editor_html.replace(f'src="/{asset}"', f'src="./{asset}"')
 
     repo_slug = repo or os.environ.get('GITHUB_REPOSITORY', '')

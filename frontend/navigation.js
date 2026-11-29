@@ -853,6 +853,22 @@ function fillMovePositions(selectedIndex = 'keep') {
   }
 }
 
+function syncEntryReorderButtons() {
+  const entry = entryById(manageEntryId);
+  if (!entry) return;
+  const all = entries();
+  const siblings = WikiDomain.children(all, entry.parentId);
+  const idx = siblings.findIndex(e => e.id === entry.id);
+  const upBtn = $('[data-entry-move="up"]');
+  const downBtn = $('[data-entry-move="down"]');
+  const indentBtn = $('[data-entry-move="indent"]');
+  const outdentBtn = $('[data-entry-move="outdent"]');
+  if (upBtn) upBtn.disabled = idx <= 0;
+  if (downBtn) downBtn.disabled = idx < 0 || idx >= siblings.length - 1;
+  if (indentBtn) indentBtn.disabled = idx <= 0;
+  if (outdentBtn) outdentBtn.disabled = entry.parentId === null;
+}
+
 function openEntryDialog(id) {
   if (guest) return;
   const entry = entryById(id);
@@ -868,6 +884,7 @@ function openEntryDialog(id) {
   $('#ww-move-parent').value = entry.parentId || '';
   fillMovePositions('keep');
   $('#ww-entry-visibility').value = WikiDomain.normalizeVisibility(entry.visibility);
+  syncEntryReorderButtons();
   $('.ww-entry-error').textContent = '';
 
   const descCount = WikiDomain.descendants(entries(), id).size;
@@ -890,6 +907,46 @@ function openEntryDialog(id) {
 }
 
 $('#ww-move-parent').onchange = () => fillMovePositions('end');
+$$('[data-entry-move]').forEach(btn => {
+  btn.onclick = () => {
+    const entry = entryById(manageEntryId);
+    if (!entry) return;
+    const all = entries();
+    const siblings = WikiDomain.children(all, entry.parentId);
+    const idx = siblings.findIndex(e => e.id === entry.id);
+    const op = btn.dataset.entryMove;
+    try {
+      if (op === 'up' && idx > 0) {
+        WikiDomain.move(all, entry.id, entry.parentId, idx - 1);
+      } else if (op === 'down' && idx >= 0 && idx < siblings.length - 1) {
+        WikiDomain.move(all, entry.id, entry.parentId, idx + 1);
+      } else if (op === 'indent' && idx > 0) {
+        const newParent = siblings[idx - 1];
+        WikiDomain.move(all, entry.id, newParent.id, Number.MAX_SAFE_INTEGER);
+        collapsedEntries.delete(newParent.id);
+      } else if (op === 'outdent' && entry.parentId !== null) {
+        const parent = entryById(entry.parentId);
+        if (!parent) return;
+        const grandSibs = WikiDomain.children(all, parent.parentId);
+        const pIdx = grandSibs.findIndex(e => e.id === parent.id);
+        WikiDomain.move(all, entry.id, parent.parentId, pIdx + 1);
+      } else {
+        return;
+      }
+      fillParentOptions($('#ww-move-parent'), entry.id);
+      $('#ww-move-parent').value = entry.parentId || '';
+      fillMovePositions('keep');
+      syncEntryReorderButtons();
+      updateNavigation();
+      renderBreadcrumb();
+      renderSubEntries();
+      persist();
+      announce('已调整“' + entry.title + '”的位置。');
+    } catch (error) {
+      $('.ww-entry-error').textContent = error.message;
+    }
+  };
+});
 $('.ww-close-entry').onclick = () => entryDialog.close();
 $('.ww-cancel-entry').onclick = () => entryDialog.close();
 $('.ww-entry-add-child').onclick = () => {

@@ -259,5 +259,36 @@
   window.addEventListener('scroll', hidePreview, true);
   window.addEventListener('resize', hidePreview);
   window.addEventListener('blur', hidePreview);
+
+  // Mobile reader polish: collapsible long infoboxes & floating quick catalog/search button.
+  document.querySelectorAll('.info').forEach(card => {
+    const rows = card.querySelectorAll('dl > div');
+    if (rows.length <= 4) return;
+    card.classList.add('is-collapsed');
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'info-toggle script-only';
+    const labelCollapsed = `展开全部资料（共 ${rows.length} 项）`;
+    toggle.textContent = labelCollapsed;
+    toggle.onclick = () => {
+      const collapsed = card.classList.toggle('is-collapsed');
+      toggle.textContent = collapsed ? labelCollapsed : '收起部分资料';
+    };
+    card.append(toggle);
+  });
+
+  if (nav) {
+    const fab = document.createElement('button');
+    fab.type = 'button';
+    fab.className = 'reader-fab script-only';
+    fab.textContent = '目录 / 搜索';
+    fab.onclick = () => {
+      nav.open = true;
+      nav.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (filter) setTimeout(() => filter.focus({ preventScroll: true }), 260);
+    };
+    document.body.append(fab);
+  }
+
   route(false);
 })();

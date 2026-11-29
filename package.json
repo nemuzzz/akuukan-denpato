@@ -1,0 +1,16 @@
+{
+  "name": "akuukan-denpato",
+  "private": true,
+  "scripts": {
+    "build:editor": "esbuild editor-src/index.js --bundle --format=iife --global-name=WikiEditorCore --minify --target=es2020 --outfile=frontend/editor-core.js"
+  },
+  "devDependencies": {
+    "@tiptap/core": "^3.35.1",
+    "@tiptap/extension-image": "^3.35.1",
+    "@tiptap/extension-placeholder": "^3.35.1",
+    "@tiptap/extension-table": "^3.35.1",
+    "@tiptap/extension-text-style": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
+    "esbuild": "^0.28.2"
+  }
+}

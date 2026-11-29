@@ -122,6 +122,8 @@ class PagesBuildTests(unittest.TestCase):
             self.assertIn('Ov23liTestClient', editor_html)
             self.assertIn('https://oauth.example.workers.dev', editor_html)
             self.assertIn('src="./search.js"', editor_html)
+            self.assertIn('src="./editor-core.js"', editor_html)
+            self.assertTrue((out / 'editor' / 'editor-core.js').is_file())
             self.assertTrue((out / 'editor' / 'app.js').is_file())
 
 

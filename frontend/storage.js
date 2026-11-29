@@ -46,17 +46,29 @@ function openAuthDialog(message = '') {
   (oauthReady ? oauthBtn : $('#ww-auth-token')).focus();
 }
 
+function syncDirtyIndicator() {
+  $('.ww-gh-publish')?.classList.toggle('has-dirty', dirty);
+  $('.ww-save-publish')?.classList.toggle('has-dirty', dirty);
+}
+
 function syncGitHubHeader() {
   if (!isGitHubMode) return;
   const authed = !!repository.userLogin;
   $('.ww-gh-publish').hidden = !authed;
   $('.ww-gh-reader-link').hidden = false;
   $('.ww-gh-logout').hidden = !authed;
+  if ($('.ww-mobile-reader-link')) $('.ww-mobile-reader-link').hidden = false;
+  if ($('.ww-mobile-logout')) $('.ww-mobile-logout').hidden = !authed;
+  if ($('.ww-mobile-menu-user')) {
+    $('.ww-mobile-menu-user').hidden = !authed;
+    if (authed) $('.ww-mobile-menu-user').textContent = `@${repository.userLogin} · ${repository.repo}`;
+  }
   if (authed) {
     $('.ww-demo').textContent = `已授权 @${repository.userLogin} · ${repository.repo}`;
     $('.ww-avatar').textContent = repository.userLogin.slice(0, 1).toUpperCase();
     $('.ww-avatar').setAttribute('title', '已授权账号 @' + repository.userLogin);
   }
+  syncDirtyIndicator();
 }
 
 if (authDialog) {
@@ -368,6 +380,7 @@ function persist() {
       const saveResult = await repository.save(data);
       if (change === changeNumber) {
         dirty = false;
+        syncDirtyIndicator();
         hideConflictBanner();
         storageStatus('已保存到' + repository.label, 'ok');
         if (isGitHubMode) {
@@ -589,17 +602,6 @@ $('.ww-backup-file').onchange = async e => {
     announce('导入失败：' + error.message, true);
   }
 };
-
-prose.addEventListener('input', () => {
-  dirty = true;
-  clearTimeout(saveTimer);
-  if (isGitHubMode) {
-    storageStatus('有未发布更改（按 Ctrl+S 或点“保存并发布”）', 'saving');
-    return;
-  }
-  storageStatus('有未保存更改…', 'saving');
-  saveTimer = setTimeout(persist, 450);
-});
 
 window.addEventListener('pagehide', () => {
   stopDeployStatusPolling();
