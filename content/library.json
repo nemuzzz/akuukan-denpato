@@ -220,6 +220,31 @@
               }
             ]
           }
+        },
+        {
+          "id": "f619f76d-09e5-4c61-8f1a-70c50e0c599a",
+          "title": "神崎八了",
+          "parentId": "65146da8-24b3-4de5-b548-c167124e0cb1",
+          "position": 1,
+          "html": "<p>写下关于“神崎八了”的设定。</p>",
+          "category": "角色",
+          "visibility": "public",
+          "info": {
+            "title": "神崎八了",
+            "image": "",
+            "caption": "",
+            "illustration": false,
+            "fields": [
+              {
+                "label": "名称",
+                "value": "神崎八了"
+              },
+              {
+                "label": "类型",
+                "value": "角色"
+              }
+            ]
+          }
         }
       ]
     },
@@ -258,6 +283,6 @@
   ],
   "active": {
     "worldId": "ac81216d-d035-4773-8f5c-000ad8b9e268",
-    "entryId": "c6b8f7ba-8d32-4fca-b1fc-a3362b9b5e21"
+    "entryId": "f619f76d-09e5-4c61-8f1a-70c50e0c599a"
   }
 }
